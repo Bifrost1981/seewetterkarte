@@ -19,11 +19,46 @@ def text(t):
     return t.strftime("%Y-%m-%dT%H:%MZ")
 
 
+class Bloecke(fsspec.AbstractFileSystem):
+    """Fasst die vielen 4-kB-Zugriffe des Lesepakets je Datei zu Bloecken zusammen (sonst rund 370 Abrufe je Datei)."""
+    cachable = False
+
+    def __init__(self, fs, pfad, block=1 << 18):
+        super().__init__()
+        self.innen, self.pfad, self.block, self.lager, self.abrufe = fs, pfad, block, {}, 0
+        self.groesse = fs.info(pfad)["size"]
+
+    def info(self, path, **kw):
+        return {"name": path, "size": self.groesse, "type": "file"}
+
+    def cat_file(self, path, start=None, end=None, **kw):
+        start, end = start or 0, self.groesse if end is None else min(end, self.groesse)
+        if start < 0:
+            start += self.groesse
+        b0, b1 = start // self.block, max(start, end - 1) // self.block
+        i = b0
+        while i <= b1:                       # fehlende Bloecke am Stueck holen
+            if i in self.lager:
+                i += 1
+                continue
+            j = i
+            while j < b1 and j + 1 not in self.lager:
+                j += 1
+            roh = self.innen.cat_file(self.pfad, start=i * self.block, end=min((j + 1) * self.block, self.groesse))
+            self.abrufe += 1
+            for k in range(i, j + 1):
+                self.lager[k] = roh[(k - i) * self.block:(k - i + 1) * self.block]
+            i = j + 1
+        ganz = b"".join(self.lager[k] for k in range(b0, b1 + 1))
+        return ganz[start - b0 * self.block:end - b0 * self.block]
+
+
 class Speicher:
-    def __init__(self, wurzel="s3://openmeteo/data_spatial", parallel=16):
+    def __init__(self, wurzel="s3://openmeteo/data_spatial", parallel=24):
         self.wurzel, self.parallel = wurzel.rstrip("/"), parallel
         self.fern = wurzel.startswith("s3://")
-        self.fs = fsspec.filesystem("s3", anon=True, client_kwargs={"region_name": "us-west-2"}) if self.fern else fsspec.filesystem("file")
+        self.fs = fsspec.filesystem("s3", anon=True, client_kwargs={"region_name": "us-west-2"},
+                                       config_kwargs={"max_pool_connections": 48, "connect_timeout": 15, "read_timeout": 30}) if self.fern else fsspec.filesystem("file")
 
     def latest(self, modell):
         with self.fs.open(f"{self.wurzel}/{modell}/latest.json") as f:
@@ -59,8 +94,8 @@ class Speicher:
             pfad = f"{self.laufpfad(modell, lauf)}/{z:%Y-%m-%dT%H%M}.om"
             for versuch in range(3):
                 try:
-                    kw = {"block_size": 65536, "cache_type": "readahead"} if self.fern else {}
-                    with self.fs.open(pfad, "rb", **kw) as fh, OmFileReader(fh) as wurzel:
+                    fs = Bloecke(self.fs, pfad)
+                    with OmFileReader.from_fsspec(fs, pfad) as wurzel:
                         aus = {}
                         for v in variablen:
                             kind = wurzel.get_child_by_name(v)
