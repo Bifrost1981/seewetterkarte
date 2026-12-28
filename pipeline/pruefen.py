@@ -77,7 +77,10 @@ def vergleiche(ordner, r):
         nonlocal schlecht
         g, e, w = kopf["gitter"][name], kopf["gruppen"][name], werte[name]
         see = np.isfinite(werte["welle"]["hoehe"]).all(0) if name in ("wind", "welle") else np.isfinite(next(iter(w.values()))).all(0)
-        iy, ix = np.nonzero(see)
+        # Nur Punkte, deren acht Nachbarn auch im Wasser liegen: Die Punktabfrage kennt an Land keine Werte.
+        innen = np.zeros_like(see)
+        innen[1:-1, 1:-1] = np.all([see[1 + a:see.shape[0] - 1 + a, 1 + b:see.shape[1] - 1 + b] for a in (-1, 0, 1) for b in (-1, 0, 1)], axis=0)
+        iy, ix = np.nonzero(innen)
         wahl = np.random.default_rng(1).choice(len(iy), min(N, len(iy)), replace=False)
         iy, ix = iy[wahl], ix[wahl]
         la, lo = g["sued"] + iy * g["schritt"], g["west"] + ix * g["schritt"]
