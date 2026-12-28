@@ -21,6 +21,23 @@ HIER = os.path.dirname(os.path.abspath(__file__))
 KN = 1.943844
 
 
+# Plausible Spannen im Paket; ausserhalb wird abgebrochen statt Unsinn gezeigt.
+GRENZEN = {"u": (-150, 150), "v": (-150, 150), "boeen": (0, 200), "druck": (-120, 90), "hoehe": (0, 25), "periode": (0, 35),
+           "richtung": (0, 360), "wasser": (-3, 40)}
+
+
+def spannen(r, gruppe, felder):
+    """Spanne und Wasseranteil je Groesse ausgeben und pruefen."""
+    schlecht = []
+    for f, (a, _, einheit) in felder.items():
+        lo, hi = np.nanmin(a), np.nanmax(a)
+        g = (-8, 8) if gruppe == "strom" else GRENZEN[f]
+        ok = g[0] <= lo and hi <= g[1]
+        print(f"    {r} {gruppe}/{f}: {lo:.2f} bis {hi:.2f} {einheit}, {np.isfinite(a).mean():.0%} belegt{'' if ok else '  UNPLAUSIBEL'}")
+        schlecht += [] if ok else [f]
+    return [f"{r}/{gruppe}/{x}" for x in schlecht]
+
+
 def laeufe(plan):
     """Zusammengesetzte Zeitachse offenlegen: ab welchem Zeitpunkt welcher Lauf gilt."""
     aus = []
@@ -107,6 +124,9 @@ def main():
     ab = jetzt.replace(minute=0, second=0, microsecond=0) - dt.timedelta(hours=3)
     sp, bericht, t0 = Speicher(a.quelle), [], time.time()
     gruppen, ziel = wetter(sp, reviere, ab, a.stunden)
+    schlecht = [x for r in gruppen for g, e in gruppen[r].items() for x in spannen(r, g, e["felder"])]
+    if schlecht:
+        raise SystemExit("unplausibel: " + ", ".join(schlecht))
 
     def gitter(z):
         return {"sued": round(float(z[0][0]), 4), "west": round(float(z[1][0]), 4), "schritt": round(float(z[0][1] - z[0][0]), 4), "ny": len(z[0]), "nx": len(z[1])}
@@ -114,6 +134,8 @@ def main():
         kopf = {"revier": r, "name": d["name"], "zeitzone": d["zeitzone"], "erzeugt": text(jetzt)}
         n = paket.schreibe(os.path.join(a.ziel, r), "wetter", dict(kopf, gitter={g: gitter(ziel[r]) for g in gruppen[r]}), gruppen[r])
         z, g = strompaket(sp, r, d, ab, a.stromstunden)
+        if spannen(r, "strom", g["felder"]):
+            raise SystemExit("Strom unplausibel")
         m = paket.schreibe(os.path.join(a.ziel, r), "strom", dict(kopf, gitter={"strom": gitter(z)}), {"strom": g})
         bericht.append((r, n, m, g["meta"]["modell"], len(g["zeiten"])))
     print("\n| Revier | Wetter | Strom | Strommodell | Stromschritte |\n| --- | --- | --- | --- | --- |")
