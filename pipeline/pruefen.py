@@ -6,6 +6,7 @@ Modellpunkten rechnet das Paket Zwischenwerte, daher sind kleine Abweichungen no
 import json
 import sys
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 
@@ -26,7 +27,7 @@ def hole(url, **q):
             return j if isinstance(j, list) else [j]
         except urllib.error.HTTPError as e:
             if e.code != 429 or versuch == 3:
-                raise
+                raise RuntimeError(f"HTTP {e.code}: {e.read()[:300]!r}")
             time.sleep(65)
 
 
@@ -119,7 +120,7 @@ def vergleiche(ordner, r):
     gruppe("duenung", MEER, "meteofrance_wave", "swell_wave_height,swell_wave_direction,swell_wave_period", [
         ("Duenung Hoehe", lambda w, s: np.abs(w["hoehe"] - s["swell_wave_height"]), 0.1, "m"),
         ("Duenung Richtung", lambda w, s: ab5(drehung(w["richtung"], s["swell_wave_direction"]), s["swell_wave_height"], 0.2), 10, "Grad")])
-    gruppe("temperatur", MEER, "meteofrance_sea_surface_temperature", "sea_surface_temperature", [
+    gruppe("temperatur", MEER, "meteofrance_currents", "sea_surface_temperature", [
         ("Wassertemperatur", lambda w, s: np.abs(w["wasser"] - s["sea_surface_temperature"]), 0.3, "Grad C")])
     if skopf["gruppen"]["strom"]["modell"] != "meteofrance_currents":
         z, n = copernicus(r, skopf, swerte["strom"])
@@ -135,7 +136,10 @@ if __name__ == "__main__":
     wurzel, fehler = (sys.argv[1] if len(sys.argv) > 1 else "daten"), 0
     print("| Revier | Groesse | Werte | Abweichung (Median) | 95 % unter | Grenze Median | bestanden |\n| --- | --- | --- | --- | --- | --- | --- |")
     for r in sorted(os.listdir(wurzel)):
-        z, s = vergleiche(os.path.join(wurzel, r), r)
+        try:
+            z, s = vergleiche(os.path.join(wurzel, r), r)
+        except Exception as e:
+            z, s = [f"| {r} | abgebrochen: {type(e).__name__} {str(e)[:300]} | | | | | **NEIN** |"], 1
         print("\n".join(z)); fehler += s
     print(f"\n{'Alles bestanden' if not fehler else str(fehler) + ' Pruefungen nicht bestanden'}")
     sys.exit(1 if fehler else 0)
