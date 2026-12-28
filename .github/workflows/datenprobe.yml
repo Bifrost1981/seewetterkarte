@@ -1,0 +1,52 @@
+name: Datenprobe
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['pipeline/**', 'tests/**', 'requirements.txt', '.github/workflows/datenprobe.yml']
+permissions:
+  contents: write
+concurrency:
+  group: datenprobe
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      COPERNICUSMARINE_SERVICE_USERNAME: ${{ secrets.COPERNICUSMARINE_SERVICE_USERNAME }}
+      COPERNICUSMARINE_SERVICE_PASSWORD: ${{ secrets.COPERNICUSMARINE_SERVICE_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Tests, Pakete, Vergleich
+        run: |
+          set +e
+          mkdir -p aus/daten
+          { echo "# Datenprobe $(date -u +%FT%H:%MZ), Stand ${GITHUB_SHA::7}"; echo; } > aus/bericht.md
+          lauf() { echo "## $1" >> aus/bericht.md; shift; "$@" > teil.txt 2>&1; s=$?; tail -c 20000 teil.txt >> aus/bericht.md; printf '\nEnde mit Status %s\n\n' $s >> aus/bericht.md; return $s; }
+          lauf Tests python -m pytest -q tests && lauf Bauen python pipeline/bauen.py --ziel aus/daten && lauf Vergleich python pipeline/pruefen.py aus/daten
+          echo "ERGEBNIS=$?" >> "$GITHUB_ENV"
+          # Zugangsdaten duerfen nie in den Bericht gelangen
+          python - <<'P'
+          import os
+          s = open('aus/bericht.md').read()
+          for k in ('COPERNICUSMARINE_SERVICE_USERNAME', 'COPERNICUSMARINE_SERVICE_PASSWORD'):
+              if os.environ.get(k): s = s.replace(os.environ[k], '***')
+          open('aus/bericht.md', 'w').write(s)
+          P
+          cat aus/bericht.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Ergebnis auf den Zweig daten legen (ohne Verlauf)
+        if: always()
+        run: |
+          cd aus
+          git init -q -b daten
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -qm "Datenprobe $(date -u +%FT%H:%MZ)"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" daten
+      - run: exit "$ERGEBNIS"

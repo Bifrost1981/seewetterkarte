@@ -1,0 +1,6 @@
+{
+  "kanaren":  {"name": "Kanarische Inseln", "sued": 26.5, "nord": 30.5, "west": -19.0, "ost": -12.0,
+               "zeitzone": "Atlantic/Canary", "strom": "IBI_ANALYSISFORECAST_PHY_005_001"},
+  "w-ostsee": {"name": "Westliche Ostsee", "sued": 53.5, "nord": 58.0, "west": 9.5, "ost": 15.5,
+               "zeitzone": "Europe/Berlin", "strom": "BALTICSEA_ANALYSISFORECAST_PHY_003_006"}
+}

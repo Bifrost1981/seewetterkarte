@@ -1,0 +1,7 @@
+omfiles[grids]==1.2.0
+numpy>=2.1
+fsspec
+s3fs
+xarray
+copernicusmarine==2.5.3
+pytest

@@ -1,0 +1,108 @@
+"""Vergleicht die Pakete mit der Punktabfrage von Open-Meteo: je Revier mindestens 20 Seepunkte.
+
+Verglichen wird das Paket am Zielpunkt mit der API am selben Ort (naechster Modellpunkt). Zwischen den
+Modellpunkten rechnet das Paket Zwischenwerte, daher sind kleine Abweichungen normal.
+"""
+import json
+import sys
+import time
+import urllib.parse
+import urllib.request
+
+import numpy as np
+
+import paket
+from gitter import uv_zu_richtung
+
+WETTER, MEER = "https://api.open-meteo.com/v1/forecast", "https://marine-api.open-meteo.com/v1/marine"
+N = 24
+
+
+def hole(url, **q):
+    for versuch in range(4):
+        try:
+            with urllib.request.urlopen(url + "?" + urllib.parse.urlencode(q, safe=","), timeout=60) as f:
+                j = json.load(f)
+            return j if isinstance(j, list) else [j]
+        except urllib.error.HTTPError as e:
+            if e.code != 429 or versuch == 3:
+                raise
+            time.sleep(65)
+
+
+def drehung(a, b):
+    return np.abs((a - b + 180) % 360 - 180)
+
+
+def vergleiche(ordner, r):
+    zeilen, schlecht = [], 0
+    kopf, werte = paket.lies(ordner, "wetter")
+    skopf, swerte = paket.lies(ordner, "strom")
+    kopf["gitter"].update(skopf["gitter"]); kopf["gruppen"].update(skopf["gruppen"]); werte.update(swerte)
+
+    def gruppe(name, url, modell, abfrage, faelle, **mehr):
+        nonlocal schlecht
+        g, e, w = kopf["gitter"][name], kopf["gruppen"][name], werte[name]
+        see = np.isfinite(werte["welle"]["hoehe"]).all(0) if name in ("wind", "welle") else np.isfinite(next(iter(w.values()))).all(0)
+        iy, ix = np.nonzero(see)
+        wahl = np.random.default_rng(1).choice(len(iy), min(N, len(iy)), replace=False)
+        iy, ix = iy[wahl], ix[wahl]
+        la, lo = g["sued"] + iy * g["schritt"], g["west"] + ix * g["schritt"]
+        antwort = hole(url, latitude=",".join(f"{x:.4f}" for x in la), longitude=",".join(f"{x:.4f}" for x in lo), models=modell,
+                       hourly=abfrage, forecast_days=5, timezone="GMT", cell_selection="nearest", **mehr)
+        soll = {v: [] for v in abfrage.split(",")}
+        ist_idx = []
+        for k, ant in enumerate(antwort):
+            lage = {z + "Z": i for i, z in enumerate(ant["hourly"]["time"])}
+            for t, z in enumerate(e["zeiten"]):
+                if z in lage and t % 3 == 0:
+                    ist_idx.append((t, iy[k], ix[k]))
+                    for v in soll:
+                        x = ant["hourly"][v][lage[z]]
+                        soll[v].append(np.nan if x is None else x)
+        idx = tuple(np.array(ist_idx).T)
+        s = {v: np.array(x, float) for v, x in soll.items()}
+        W = {f: a[idx] for f, a in w.items()}
+        for titel, fkt, grenze, einheit in faelle:
+            d = fkt(W, s)
+            d = d[np.isfinite(d)]
+            if not d.size:
+                zeilen.append(f"| {r} | {titel} | 0 | – | – | – | keine Vergleichswerte |"); schlecht += 1
+                continue
+            m, p = np.median(d), np.percentile(d, 95)
+            ok = m <= grenze
+            schlecht += not ok
+            zeilen.append(f"| {r} | {titel} | {d.size} | {m:.2f} {einheit} | {p:.2f} | {grenze} | {'ja' if ok else '**NEIN**'} |")
+
+    ab5 = lambda d, s, g: np.where(s >= g, d, np.nan)
+    gruppe("wind", WETTER, "ecmwf_ifs", "wind_speed_10m,wind_direction_10m,wind_gusts_10m,pressure_msl", [
+        ("Wind", lambda w, s: np.abs(np.hypot(w["u"], w["v"]) - s["wind_speed_10m"]), 1, "kn"),
+        ("Windrichtung ab 5 kn", lambda w, s: ab5(drehung(uv_zu_richtung(-w["u"], -w["v"]), s["wind_direction_10m"]), s["wind_speed_10m"], 5), 10, "Grad"),
+        ("Boeen", lambda w, s: np.abs(w["boeen"] - s["wind_gusts_10m"]), 1.5, "kn"),
+        ("Luftdruck", lambda w, s: np.abs(w["druck"] + 1000 - s["pressure_msl"]), 0.5, "hPa")], wind_speed_unit="kn")
+    gruppe("welle", MEER, "ecmwf_wam", "wave_height,wave_direction,wave_peak_period", [
+        ("Wellenhoehe", lambda w, s: np.abs(w["hoehe"] - s["wave_height"]), 0.1, "m"),
+        ("Wellenrichtung", lambda w, s: ab5(drehung(w["richtung"], s["wave_direction"]), s["wave_height"], 0.3), 10, "Grad"),
+        ("Peakperiode", lambda w, s: np.abs(w["periode"] - s["wave_peak_period"]), 0.5, "s")])
+    gruppe("duenung", MEER, "meteofrance_wave", "swell_wave_height,swell_wave_direction,swell_wave_period", [
+        ("Duenung Hoehe", lambda w, s: np.abs(w["hoehe"] - s["swell_wave_height"]), 0.1, "m"),
+        ("Duenung Richtung", lambda w, s: ab5(drehung(w["richtung"], s["swell_wave_direction"]), s["swell_wave_height"], 0.2), 10, "Grad")])
+    gruppe("temperatur", MEER, "meteofrance_sea_surface_temperature", "sea_surface_temperature", [
+        ("Wassertemperatur", lambda w, s: np.abs(w["wasser"] - s["sea_surface_temperature"]), 0.3, "Grad C")])
+    # Der Vergleich mit SMOC ist bei Copernicus-Daten nur eine grobe Gegenprobe: es sind zwei verschiedene Modelle.
+    grob = skopf["gruppen"]["strom"]["modell"] != "meteofrance_currents"
+    gruppe("strom", MEER, "meteofrance_currents", "ocean_current_velocity,ocean_current_direction", [
+        ("Strom" + (" (anderes Modell)" if grob else ""), lambda w, s: np.abs(np.hypot(w["u"], w["v"]) - s["ocean_current_velocity"] / 1.852), 0.5 if grob else 0.1, "kn"),
+        ("Stromrichtung ab 0,3 kn", lambda w, s: ab5(drehung(uv_zu_richtung(w["u"], w["v"]), s["ocean_current_direction"]), s["ocean_current_velocity"] / 1.852, 0.3), 60 if grob else 15, "Grad")])
+    return zeilen, schlecht
+
+
+if __name__ == "__main__":
+    import os
+    wurzel, fehler = (sys.argv[1] if len(sys.argv) > 1 else "daten"), 0
+    print("| Revier | Groesse | Werte | Abweichung (Median) | 95 % unter | Grenze Median | bestanden |\n| --- | --- | --- | --- | --- | --- | --- |")
+    for r in sorted(os.listdir(wurzel)):
+        z, s = vergleiche(os.path.join(wurzel, r), r)
+        print("\n".join(z)); fehler += s
+    print(f"\n{'Alles bestanden' if not fehler else str(fehler) + ' Pruefungen nicht bestanden'}")
+    sys.exit(1 if fehler else 0)
