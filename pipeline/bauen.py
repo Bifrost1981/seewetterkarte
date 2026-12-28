@@ -61,6 +61,7 @@ def wetter(sp, reviere, ab, stunden):
     gauss = {r: GaussGitter(*z) for r, z in ziel.items()}
     mf = {r: meteofrance(*z) for r, z in ziel.items()}
     auftraege = [
+        # Druck liegt in den Dateien in Pa, Wind und Boeen in m/s
         ("wind", "ecmwf_ifs", gauss, ["wind_u_component_10m", "wind_v_component_10m", "wind_gusts_10m", "pressure_msl"]),
         ("welle", "ecmwf_wam", gauss, ["wave_height", "wave_peak_period", "wave_direction"]),
         ("duenung", "meteofrance_wave", mf, ["swell_wave_height", "swell_wave_period", "swell_wave_direction"]),
@@ -77,12 +78,15 @@ def wetter(sp, reviere, ab, stunden):
             f = lambda v: np.stack([g.rechne(x) for x in roh[r][v]])
             if name == "wind":
                 felder = {"u": (f(variablen[0]) * KN, 0.1, "kn"), "v": (f(variablen[1]) * KN, 0.1, "kn"),
-                          "boeen": (f(variablen[2]) * KN, 0.1, "kn"), "druck": (f(variablen[3]) - 1000, 0.1, "hPa ueber 1000")}
+                          "boeen": (f(variablen[2]) * KN, 0.1, "kn"), "druck": (f(variablen[3]) / 100 - 1000, 0.1, "hPa ueber 1000")}
             elif name == "temperatur":
                 felder = {"wasser": (f(variablen[0]), 0.1, "Grad C")}
             else:
                 felder = {"hoehe": (f(variablen[0]), 0.05, "m"), "periode": (f(variablen[1]), 0.1, "s"),
                           "richtung": (richtungen(g, roh[r][variablen[2]], wohin=modell == "meteofrance_wave"), 1, "Grad, woher")}
+            if len(felder) == 3:        # Hoehe, Periode und Richtung gelten nur gemeinsam
+                da = np.all([np.isfinite(a) for a, _, _ in felder.values()], axis=0)
+                felder = {k: (np.where(da, a, np.nan), q, e) for k, (a, q, e) in felder.items()}
             gruppen[r][name] = {"zeiten": [text(z) for _, z in plan], "felder": felder,
                                 "meta": {"modell": modell, "laeufe": laeufe(plan)}}
         print(f"  {modell}: {len(plan)} Zeitschritte bis {text(plan[-1][1])}, {time.time() - t0:.0f} s", flush=True)

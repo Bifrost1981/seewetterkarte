@@ -34,6 +34,38 @@ def drehung(a, b):
     return np.abs((a - b + 180) % 360 - 180)
 
 
+def copernicus(r, kopf, w):
+    """Paket gegen die Originalwerte: zufaellige Wasserpunkte des Copernicus-Gitters, jede dritte Stunde."""
+    import copernicusmarine as cm
+    e, g = kopf["gruppen"]["strom"], kopf["gitter"]["strom"]
+    z = [np.datetime64(t[:-1]) for t in e["zeiten"]]
+    nord, ost = g["sued"] + (g["ny"] - 1) * g["schritt"], g["west"] + (g["nx"] - 1) * g["schritt"]
+    ds = cm.open_dataset(dataset_id=e["modell"], variables=["uo", "vo"], minimum_latitude=g["sued"], maximum_latitude=nord,
+                         minimum_longitude=g["west"], maximum_longitude=ost, start_datetime=str(z[0]), end_datetime=str(z[-1]))
+    if "depth" in ds.dims:
+        ds = ds.isel(depth=int(np.argmin(np.abs(ds["depth"].values))))
+    ds = ds.isel(time=slice(None, None, 3)).load()
+    U, V = (ds[k].transpose("time", "latitude", "longitude").values * 1.943844 for k in ("uo", "vo"))
+    iy, ix = np.nonzero(np.isfinite(U).all(0))
+    k = np.random.default_rng(3).choice(len(iy), min(200, len(iy)), replace=False)
+    iy, ix = iy[k], ix[k]
+    j = np.round((ds["latitude"].values[iy] - g["sued"]) / g["schritt"]).astype(int)
+    i = np.round((ds["longitude"].values[ix] - g["west"]) / g["schritt"]).astype(int)
+    t = [z.index(np.datetime64(x, "m")) for x in ds["time"].values]
+    u, v = w["u"][t][:, j, i], w["v"][t][:, j, i]
+    uo, vo = U[:, iy, ix], V[:, iy, ix]
+    tempo = np.hypot(uo, vo)
+    ri = np.where(tempo >= 0.3, drehung(uv_zu_richtung(u, v), uv_zu_richtung(uo, vo)), np.nan)
+    aus, schlecht = [], 0
+    for titel, d, grenze, einheit in (("Strom (Copernicus-Original)", np.abs(np.hypot(u, v) - tempo), 0.1, "kn"), ("Stromrichtung ab 0,3 kn (Original)", ri, 10, "Grad")):
+        d = d[np.isfinite(d)]
+        m = np.median(d) if d.size else np.nan
+        ok = bool(m <= grenze)
+        schlecht += not ok
+        aus.append(f"| {r} | {titel} | {d.size} | {m:.2f} {einheit} | {np.percentile(d, 95) if d.size else np.nan:.2f} | {grenze} | {'ja' if ok else '**NEIN**'} |")
+    return aus, schlecht
+
+
 def vergleiche(ordner, r):
     zeilen, schlecht = [], 0
     kopf, werte = paket.lies(ordner, "wetter")
@@ -89,11 +121,12 @@ def vergleiche(ordner, r):
         ("Duenung Richtung", lambda w, s: ab5(drehung(w["richtung"], s["swell_wave_direction"]), s["swell_wave_height"], 0.2), 10, "Grad")])
     gruppe("temperatur", MEER, "meteofrance_sea_surface_temperature", "sea_surface_temperature", [
         ("Wassertemperatur", lambda w, s: np.abs(w["wasser"] - s["sea_surface_temperature"]), 0.3, "Grad C")])
-    # Der Vergleich mit SMOC ist bei Copernicus-Daten nur eine grobe Gegenprobe: es sind zwei verschiedene Modelle.
-    grob = skopf["gruppen"]["strom"]["modell"] != "meteofrance_currents"
+    if skopf["gruppen"]["strom"]["modell"] != "meteofrance_currents":
+        z, n = copernicus(r, skopf, swerte["strom"])
+        return zeilen + z, schlecht + n
     gruppe("strom", MEER, "meteofrance_currents", "ocean_current_velocity,ocean_current_direction", [
-        ("Strom" + (" (anderes Modell)" if grob else ""), lambda w, s: np.abs(np.hypot(w["u"], w["v"]) - s["ocean_current_velocity"] / 1.852), 0.5 if grob else 0.1, "kn"),
-        ("Stromrichtung ab 0,3 kn", lambda w, s: ab5(drehung(uv_zu_richtung(w["u"], w["v"]), s["ocean_current_direction"]), s["ocean_current_velocity"] / 1.852, 0.3), 60 if grob else 15, "Grad")])
+        ("Strom", lambda w, s: np.abs(np.hypot(w["u"], w["v"]) - s["ocean_current_velocity"] / 1.852), 0.1, "kn"),
+        ("Stromrichtung ab 0,3 kn", lambda w, s: ab5(drehung(uv_zu_richtung(w["u"], w["v"]), s["ocean_current_direction"]), s["ocean_current_velocity"] / 1.852, 0.3), 15, "Grad")])
     return zeilen, schlecht
 
 

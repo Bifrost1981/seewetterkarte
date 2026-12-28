@@ -63,7 +63,7 @@ def ergebnis(tmp_path_factory):
     e = lambda a: a[None, :]
     see = lambda a, la, lo: np.where(land(la, lo), np.nan, a)
     ifs = lambda h: {"wind_u_component_10m": e(u_(GLA, GLO, h)), "wind_v_component_10m": e(v_(GLA, GLO, h)),
-                     "wind_gusts_10m": e(12 + 0 * GLA), "pressure_msl": e(1013 + 0.1 * GLA)}
+                     "wind_gusts_10m": e(12 + 0 * GLA), "pressure_msl": e(101300 + 10 * GLA)}
     wam = lambda h: {"wave_height": e(see(hs_(GLA, GLO, h), GLA, GLO)), "wave_peak_period": e(see(8 + 0 * GLA, GLA, GLO)),
                      "wave_direction": e(see(woher_(GLA, GLO), GLA, GLO))}
     # MFWAM speichert die Richtung, in die die Duenung laeuft
