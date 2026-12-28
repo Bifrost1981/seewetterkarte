@@ -1,0 +1,49 @@
+"""Schneidet die OSM-Landflaechen je Revier aus und vereinfacht sie in zwei Stufen.
+
+Quelle: osmdata.openstreetmap.de, land-polygons-split-4326 (ODbL, (c) OpenStreetMap-Mitwirkende).
+Ausgabe: {"fein": [...], "grob": [...]}; je Ring ganze Zahlen in 1e-4 Grad: lon0, lat0, dlon, dlat, ...
+"""
+import json
+import os
+import sys
+
+import geopandas as gpd
+import numpy as np
+from shapely import get_parts
+from shapely.geometry import Polygon, box
+from shapely.ops import unary_union
+
+HIER = os.path.dirname(os.path.abspath(__file__))
+RAND = 1.5
+STUFEN = {"fein": (55, 0.004), "grob": (450, 0.6)}      # Toleranz m, kleinste Insel km2
+
+
+def ringe(geom, tol, mind, k):
+    aus = []
+    for p in get_parts(geom.simplify(tol / 111000, preserve_topology=True)):
+        for i, r in enumerate([p.exterior, *p.interiors]):
+            if Polygon(r).area * k * 111.2 ** 2 < mind:
+                continue
+            q = np.round(np.asarray(r.coords)[:, :2] * 1e4).astype(int)
+            q = q[np.r_[True, np.any(np.diff(q, axis=0) != 0, axis=1)]]
+            if len(q) > 3:
+                aus.append(np.vstack([q[:1], np.diff(q, axis=0)]).ravel().tolist())
+    return aus
+
+
+def main(shp, ziel):
+    os.makedirs(ziel, exist_ok=True)
+    for r, d in json.load(open(os.path.join(HIER, "..", "pipeline", "reviere.json"))).items():
+        b = (d["west"] - RAND, d["sued"] - RAND, d["ost"] + RAND, d["nord"] + RAND)
+        g = gpd.read_file(shp, bbox=b).geometry
+        # Die Quelle ist in Kacheln zerlegt: leicht ueberlappen lassen, damit keine Naehte bleiben
+        land = unary_union([x.buffer(1e-6) for x in g]).intersection(box(*b))
+        k = np.cos(np.radians((d["sued"] + d["nord"]) / 2))
+        out = {s: ringe(land, t, m, k) for s, (t, m) in STUFEN.items()}
+        p = os.path.join(ziel, r + ".json")
+        json.dump(out, open(p, "w"), separators=(",", ":"))
+        print(r, len(g), "Flaechen;", {s: (len(v), sum(map(len, v)) // 2) for s, v in out.items()}, f"{os.path.getsize(p) / 1e6:.2f} MB", flush=True)
+
+
+if __name__ == "__main__":
+    main(*sys.argv[1:])

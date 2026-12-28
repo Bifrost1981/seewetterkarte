@@ -1,0 +1,39 @@
+name: Kueste
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['kueste/**', '.github/workflows/kueste.yml']
+permissions:
+  contents: write
+concurrency:
+  group: kueste
+  cancel-in-progress: true
+jobs:
+  bauen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: pip install -q geopandas pyogrio shapely numpy
+      - name: Laden und schneiden
+        run: |
+          set +e
+          mkdir -p aus
+          { echo "Stand ${GITHUB_SHA::7}, $(date -u +%FT%H:%MZ)"
+            curl -sSfL --retry 4 -o land.zip https://osmdata.openstreetmap.de/download/land-polygons-split-4326.zip && ls -la land.zip && unzip -q land.zip && rm land.zip \
+              && python -u kueste/kueste.py "$(ls -d land-polygons-split-4326/*.shp | head -1)" aus/kueste
+            echo "Ende mit Status $?"; } > aus/bericht.md 2>&1
+          cat aus/bericht.md
+      - name: Ergebnis auf den Zweig kueste legen (ohne Verlauf)
+        run: |
+          cd aus
+          git init -q -b kueste
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A && git commit -qm "Kueste $(date -u +%F)"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" kueste
+          grep -q "Status 0" bericht.md
