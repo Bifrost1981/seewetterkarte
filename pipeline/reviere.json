@@ -1,6 +1,16 @@
 {
-  "kanaren":  {"name": "Kanarische Inseln", "sued": 26.5, "nord": 30.5, "west": -19.0, "ost": -12.0,
-               "zeitzone": "Atlantic/Canary", "strom": "IBI_ANALYSISFORECAST_PHY_005_001"},
-  "w-ostsee": {"name": "Westliche Ostsee", "sued": 53.5, "nord": 58.0, "west": 9.5, "ost": 15.5,
-               "zeitzone": "Europe/Berlin", "strom": "BALTICSEA_ANALYSISFORECAST_PHY_003_006"}
+  "kanaren": {"name": "Kanarische Inseln", "sued": 26.5, "nord": 30.5, "west": -19, "ost": -12, "zeitzone": "Atlantic/Canary", "strom": ["IBI_ANALYSISFORECAST_PHY_005_001"]},
+  "ostsee": {"name": "Ostsee gesamt", "sued": 53.5, "nord": 66, "west": 9, "ost": 30.5, "zeitzone": "Europe/Berlin", "strom": ["BALTICSEA_ANALYSISFORECAST_PHY_003_006"], "schritt": 0.25, "stromschritt": 0.25},
+  "w-ostsee": {"name": "Westliche Ostsee", "sued": 53.5, "nord": 58, "west": 9.5, "ost": 15.5, "zeitzone": "Europe/Berlin", "strom": ["BALTICSEA_ANALYSISFORECAST_PHY_003_006"]},
+  "s-ostsee": {"name": "Südliche Ostsee", "sued": 53.8, "nord": 57.3, "west": 14, "ost": 21.5, "zeitzone": "Europe/Berlin", "strom": ["BALTICSEA_ANALYSISFORECAST_PHY_003_006"]},
+  "z-ostsee": {"name": "Gotland und Stockholm", "sued": 56.5, "nord": 60, "west": 16, "ost": 22.2, "zeitzone": "Europe/Berlin", "strom": ["BALTICSEA_ANALYSISFORECAST_PHY_003_006"]},
+  "o-ostsee": {"name": "Finnischer und Rigaischer Meerbusen", "sued": 56.8, "nord": 60.8, "west": 21, "ost": 30.5, "zeitzone": "Europe/Helsinki", "strom": ["BALTICSEA_ANALYSISFORECAST_PHY_003_006"]},
+  "bottensee": {"name": "Åland und Bottensee", "sued": 59.4, "nord": 63.4, "west": 16.8, "ost": 23, "zeitzone": "Europe/Helsinki", "strom": ["BALTICSEA_ANALYSISFORECAST_PHY_003_006"]},
+  "bottenwiek": {"name": "Bottenwiek", "sued": 62.6, "nord": 66, "west": 17.4, "ost": 25.6, "zeitzone": "Europe/Helsinki", "strom": ["BALTICSEA_ANALYSISFORECAST_PHY_003_006"]},
+  "nordsee": {"name": "Nordsee gesamt", "sued": 50.75, "nord": 61.25, "west": -4, "ost": 12, "zeitzone": "Europe/Berlin", "strom": ["BALTICSEA_ANALYSISFORECAST_PHY_003_006", "NWSHELF_ANALYSISFORECAST_PHY_004_013"], "schritt": 0.25, "stromschritt": 0.25},
+  "deutsche-bucht": {"name": "Deutsche Bucht und Jütland", "sued": 53, "nord": 57.3, "west": 3.5, "ost": 9.5, "zeitzone": "Europe/Berlin", "strom": ["NWSHELF_ANALYSISFORECAST_PHY_004_013"]},
+  "s-nordsee": {"name": "Südliche Nordsee", "sued": 50.8, "nord": 54.2, "west": 0, "ost": 6.5, "zeitzone": "Europe/Berlin", "strom": ["NWSHELF_ANALYSISFORECAST_PHY_004_013"]},
+  "w-nordsee": {"name": "Britische Ostküste und Doggerbank", "sued": 53.5, "nord": 59, "west": -3.5, "ost": 4.5, "zeitzone": "Europe/London", "strom": ["NWSHELF_ANALYSISFORECAST_PHY_004_013"]},
+  "n-nordsee": {"name": "Nördliche Nordsee", "sued": 58, "nord": 61.2, "west": -3.5, "ost": 6.5, "zeitzone": "Europe/London", "strom": ["NWSHELF_ANALYSISFORECAST_PHY_004_013"]},
+  "skagerrak": {"name": "Skagerrak und Südnorwegen", "sued": 56.8, "nord": 60, "west": 4.5, "ost": 12.5, "zeitzone": "Europe/Berlin", "strom": ["BALTICSEA_ANALYSISFORECAST_PHY_003_006", "NWSHELF_ANALYSISFORECAST_PHY_004_013"]}
 }

@@ -57,7 +57,7 @@ def richtungen(g, roh, wohin):
 
 def wetter(sp, reviere, ab, stunden):
     bis = ab + dt.timedelta(hours=stunden)
-    ziel = {r: achsen(d, 0.1) for r, d in reviere.items()}
+    ziel = {r: achsen(d, d.get("schritt", 0.1)) for r, d in reviere.items()}
     gauss = {r: GaussGitter(*z) for r, z in ziel.items()}
     mf = {r: meteofrance(*z) for r, z in ziel.items()}
     auftraege = [
@@ -98,15 +98,15 @@ def strompaket(sp, r, d, ab, stunden):
     grund = "kein Copernicus-Zugang hinterlegt"
     if strom.zugang():
         try:
-            ds, zeiten, la, lo, u, v = strom.hole(d["strom"], d, ab, bis)
-            z = achsen(d, 0.05)
-            return z, {"zeiten": zeiten, "meta": {"modell": ds, "quelle": "Copernicus Marine"},
-                       "felder": {"u": (strom.mittle(la, lo, u, *z) * KN, 0.05, "kn"), "v": (strom.mittle(la, lo, v, *z) * KN, 0.05, "kn")}}
+            z = achsen(d, d.get("stromschritt", 0.05))
+            ds, zeiten, u, v = strom.verbinde([lambda p=p: strom.hole(p, d, ab, bis) for p in d["strom"]], *z)
+            return z, {"zeiten": zeiten, "meta": {"modell": ds[0], "ergaenzt": ds[1:], "quelle": "Copernicus Marine"},
+                       "felder": {"u": (u * KN, 0.05, "kn"), "v": (v * KN, 0.05, "kn")}}
         except Exception as e:
             grund = f"Copernicus nicht erreichbar ({type(e).__name__})"
             traceback.print_exc()
     print(f"  {r}: {grund}, nutze Meteo-France SMOC (8 km)")
-    modell, z = "meteofrance_currents", achsen(d, 0.1)
+    modell, z = "meteofrance_currents", achsen(d, d.get("schritt", 0.1))
     g = meteofrance(*z)
     plan = sp.plan(modell, ab, bis)
     roh = sp.lies(modell, plan, ["ocean_u_current", "ocean_v_current"], {r: g})[r]
@@ -128,9 +128,12 @@ def main():
     p.add_argument("--ziel", default="daten")
     p.add_argument("--stunden", type=int, default=240)
     p.add_argument("--stromstunden", type=int, default=240)
+    p.add_argument("--reviere", help="nur fuer Tests, z. B. kanaren,w-ostsee")
     p.add_argument("--jetzt", help="nur fuer Tests, z. B. 2026-12-28T09:00Z")
     a = p.parse_args()
     reviere = json.load(open(os.path.join(HIER, "reviere.json")))
+    if a.reviere:
+        reviere = {r: reviere[r] for r in a.reviere.split(",")}
     jetzt = dt.datetime.strptime(a.jetzt, "%Y-%m-%dT%H:%MZ").replace(tzinfo=UTC) if a.jetzt else dt.datetime.now(UTC)
     ab = jetzt.replace(minute=0, second=0, microsecond=0) - dt.timedelta(hours=3)
     sp, bericht, t0 = Speicher(a.quelle), [], time.time()
@@ -149,6 +152,7 @@ def main():
             raise SystemExit("Strom unplausibel")
         m = paket.schreibe(os.path.join(a.ziel, r), "strom", dict(kopf, gitter={"strom": gitter(z)}), {"strom": g})
         buendel(a.ziel, r)
+        print(f"  {r} fertig nach {time.time() - t0:.0f} s", flush=True)
         bericht.append((r, n, m, g["meta"]["modell"], len(g["zeiten"])))
     e = gruppen[next(iter(gruppen))]
     with open(os.path.join(a.ziel, "stand.json"), "w") as f:

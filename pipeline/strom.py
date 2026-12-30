@@ -1,6 +1,7 @@
 """Stroemung von Copernicus Marine. Die Zugangsdaten stehen nur in Umgebungsvariablen (GitHub-Secrets)."""
 import os
 import re
+import traceback
 
 import numpy as np
 
@@ -12,7 +13,7 @@ def zugang():
 def waehle(kennungen):
     """Stuendlicher Datensatz mit Gesamtstrom: kein detided, keine Tiefen-, Tages- oder Viertelstundendaten."""
     k = [d for d in kennungen if "PT1H" in d and "anfc" in d and "detided" not in d and "-3D" not in d]
-    k.sort(key=lambda d: (not re.search(r"-2D|cur", d), len(d), d))
+    k.sort(key=lambda d: ("cur" not in d, "-2D" not in d, len(d), d))
     if not k:
         raise RuntimeError("kein passender stuendlicher Stromdatensatz: " + ", ".join(kennungen))
     return k[0]
@@ -32,6 +33,29 @@ def hole(produkt, r, ab, bis):
     ds = ds.sortby("latitude").sortby("longitude").transpose("time", "latitude", "longitude")
     zeiten = [np.datetime_as_string(t, unit="m") + "Z" for t in ds["time"].values]
     return ds_id, zeiten, ds["latitude"].values.astype(float), ds["longitude"].values.astype(float), ds["uo"].values, ds["vo"].values
+
+
+def verbinde(quellen, zlat, zlon):
+    """Mehrere Modelle auf ein Zielgitter: Das erste gilt, wo es Wasser hat, die naechsten fuellen den Rest (Nord-/Ostsee)."""
+    namen, zeiten, U, V = [], None, None, None
+    for i, q in enumerate(quellen):
+        try:
+            n, z, la, lo, u, v = q()
+        except Exception:
+            if not i:
+                raise
+            traceback.print_exc()            # ohne das zweite Modell bleibt dessen Teil leer statt falsch
+            continue
+        u, v = mittle(la, lo, u, zlat, zlon), mittle(la, lo, v, zlat, zlon)
+        namen.append(n)
+        if zeiten is None:
+            zeiten, U, V = z, u, v
+            continue
+        gem = [t for t in zeiten if t in set(z)]
+        a, b = [zeiten.index(t) for t in gem], [z.index(t) for t in gem]
+        fehlt = np.isnan(U[a])
+        U, V, zeiten = np.where(fehlt, u[b], U[a]), np.where(fehlt, v[b], V[a]), gem
+    return namen, zeiten, U, V
 
 
 def mittle(lat, lon, feld, zlat, zlon):

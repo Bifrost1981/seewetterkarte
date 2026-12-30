@@ -14,8 +14,11 @@ from shapely.geometry import Polygon, box
 from shapely.ops import unary_union
 
 HIER = os.path.dirname(os.path.abspath(__file__))
-RAND = 1.5
-STUFEN = {"fein": (55, 0.004), "grob": (450, 0.6)}      # Toleranz m, kleinste Insel km2
+RAND = 0.8
+# Toleranz m, kleinste Insel km2. Westliche Ostsee und Kanaren wie in der ersten Fassung, Uebersichten groeber.
+STUFEN = {"fein": (90, 0.02), "grob": (500, 1)}
+GENAU = {"fein": (55, 0.004), "grob": (450, 0.6)}
+UEBERSICHT = {"fein": (500, 1), "grob": (1500, 6)}
 
 
 def ringe(geom, tol, mind, k):
@@ -34,12 +37,14 @@ def ringe(geom, tol, mind, k):
 def main(shp, ziel):
     os.makedirs(ziel, exist_ok=True)
     for r, d in json.load(open(os.path.join(HIER, "..", "pipeline", "reviere.json"))).items():
-        b = (d["west"] - RAND, d["sued"] - RAND, d["ost"] + RAND, d["nord"] + RAND)
+        genau = r in ("kanaren", "w-ostsee")
+        stufen, RAND_ = (GENAU, 1.5) if genau else (UEBERSICHT, 1.5) if "schritt" in d else (STUFEN, RAND)
+        b = (d["west"] - RAND_, d["sued"] - RAND_, d["ost"] + RAND_, d["nord"] + RAND_)
         g = gpd.read_file(shp, bbox=b).geometry
         # Die Quelle ist in Kacheln zerlegt: leicht ueberlappen lassen, damit keine Naehte bleiben
         land = unary_union([x.buffer(1e-6) for x in g]).intersection(box(*b))
         k = np.cos(np.radians((d["sued"] + d["nord"]) / 2))
-        out = {s: ringe(land, t, m, k) for s, (t, m) in STUFEN.items()}
+        out = {s: ringe(land, t, m, k) for s, (t, m) in stufen.items()}
         p = os.path.join(ziel, r + ".json")
         json.dump(out, open(p, "w"), separators=(",", ":"))
         print(r, len(g), "Flaechen;", {s: (len(v), sum(map(len, v)) // 2) for s, v in out.items()}, f"{os.path.getsize(p) / 1e6:.2f} MB", flush=True)

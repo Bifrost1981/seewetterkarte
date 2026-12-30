@@ -80,7 +80,7 @@ def ergebnis(tmp_path_factory):
     ziel = str(tmp_path_factory.mktemp("daten"))
     env = {k: v for k, v in os.environ.items() if not k.startswith("COPERNICUS")}
     p = subprocess.run([sys.executable, os.path.join(PIPE, "bauen.py"), "--quelle", wurzel, "--ziel", ziel, "--jetzt", "2026-12-28T09:00Z",
-                        "--stunden", "15", "--stromstunden", "12"], capture_output=True, text=True, env=env)
+                        "--reviere", "kanaren,w-ostsee,skagerrak", "--stunden", "15", "--stromstunden", "12"], capture_output=True, text=True, env=env)
     assert p.returncode == 0, p.stdout + p.stderr
     return ziel
 
@@ -220,3 +220,28 @@ def test_wann_gebaut_wird():
     assert not e(7, 1, 1, 9)             # Welle fehlt noch
     assert e(7, 1, 1, 15)                # zu lange gewartet
     assert not e(None, None, 1, 20)      # Quelle weg oder Lauf unvollstaendig
+
+
+def test_zwei_strommodelle():
+    z = ["a", "b", "c"]; la = np.arange(0, 1.001, 0.02); lo = np.arange(0, 1.001, 0.02); f = np.ones((3, len(la), len(lo)))
+    west = f.copy(); west[:, :, lo > 0.5] = np.nan
+    ziel = np.arange(0.1, 0.95, 0.1), np.arange(0.1, 0.95, 0.1)
+    n, t, u, v = strom.verbinde([lambda: ("A", z, la, lo, west, west * 2), lambda: ("B", ["b", "c", "d"], la, lo, f * 7, f * 8)], *ziel)
+    assert n == ["A", "B"] and t == ["b", "c"] and np.allclose(u[0, :, 0], 1) and np.allclose(u[0, :, -1], 7) and np.allclose(v[0, :, -1], 8)
+    def weg(): raise OSError("weg")
+    n, t, u, v = strom.verbinde([lambda: ("A", z, la, lo, west, west), weg], *ziel)
+    assert n == ["A"] and t == z and np.isnan(u[0, 0, -1])
+    with pytest.raises(OSError):
+        strom.verbinde([weg], *ziel)
+    k = [f"cmems_mod_nws_phy-{x}_anfc_1.5km-2D_PT1H-i" for x in ("bottomt", "ssh", "mld", "cur")] + ["cmems_mod_nws_phy-cur_anfc_1.5km-3D_PT1H-i", "cmems_mod_nws_phy-cur_anfc_1.5km-2D_PT15M-i"]
+    assert strom.waehle(k) == "cmems_mod_nws_phy-cur_anfc_1.5km-2D_PT1H-i"
+
+
+def test_reviere_decken_nord_und_ostsee_ab():
+    """Jeder Seepunkt der Uebersichten liegt auch in einem Detailrevier."""
+    R = json.load(open(os.path.join(PIPE, "reviere.json")))
+    detail = [d for d in R.values() if "schritt" not in d]
+    see = [(54.3, 7.5), (56.5, 6.0), (55, 2.5), (57.6, 1), (60, 2.5), (59.4, 4), (57.9, 9.5), (52.8, 3.5), (51, 1.5), (59, -3), (61, 4.5), (56.8, 11.5),
+           (55.4, 11), (54.75, 13.8), (55.2, 18.5), (57, 19), (58.8, 20), (57.7, 23.5), (59.8, 25), (60.1, 19.4), (61.8, 19.5), (64.5, 23), (60, 29.5), (65.6, 24.5), (57.6, 4.6), (63.3, 20.5)]
+    for la, lo in see:
+        assert any(d["sued"] <= la <= d["nord"] and d["west"] <= lo <= d["ost"] for d in detail), (la, lo)

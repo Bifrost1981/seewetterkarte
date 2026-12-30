@@ -1,29 +1,48 @@
 name: Daten
-# Fragt stuendlich nach, baut aber nur bei neuen Modelllaeufen (rund vier- bis sechsmal am Tag).
+# Fragt stuendlich nach, baut aber nur bei neuen Modelllaeufen (rund viermal am Tag).
+# Verteilung: Ist bei Pages als Quelle "GitHub Actions" gewaehlt, liefert dieser Ablauf App und Daten zusammen aus.
+# Sonst liegen die Daten wie bisher auf dem Zweig daten. Der Weg ueber Pages laesst das Repository nicht wachsen.
 on:
   schedule:
     - cron: '23 * * * *'
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['pipeline/**', 'requirements.txt', '.github/workflows/daten.yml']
+    paths: ['pipeline/**', 'docs/**', 'requirements.txt', '.github/workflows/daten.yml']
 permissions:
   contents: write
+  pages: read
 concurrency:
   group: daten
   cancel-in-progress: false
+env:
+  SEITE: https://bifrost1981.github.io/seewetterkarte
 jobs:
   bauen:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 60
+    outputs:
+      verteilen: ${{ steps.weg.outputs.verteilen }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
       - name: Gibt es Neues?
         id: neu
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          mkdir -p bisher
-          git fetch -q --depth 1 origin daten && git archive FETCH_HEAD | tar x -C bisher || echo "noch kein Zweig daten"
-          if [ "${{ github.event_name }}" = schedule ]; then python3 pipeline/neu.py bisher/daten/stand.json >> "$GITHUB_OUTPUT"; else echo "bauen=ja" >> "$GITHUB_OUTPUT"; fi
+          art=$(gh api "repos/${{ github.repository }}/pages" --jq .build_type || echo unbekannt)
+          echo "Pages: $art"; echo "art=$art" >> "$GITHUB_OUTPUT"
+          mkdir -p bisher/daten
+          python3 pipeline/bisher.py "$SEITE" bisher/daten 2> hinweise.txt || true
+          [ -f bisher/daten/stand.json ] || { git fetch -q --depth 1 origin daten && git archive FETCH_HEAD | tar x -C bisher || echo "noch keine Daten"; }
+          fehlt=$(python3 -c "import json,os;print(*[r for r in json.load(open('pipeline/reviere.json')) if not os.path.exists(f'bisher/daten/{r}.json')])")
+          nur_app=nein
+          if [ "${{ github.event_name }}" = push ] && ! git diff --name-only HEAD~1 | grep -qvE '^(docs|tests|README)'; then nur_app=ja; fi
+          if [ -n "$fehlt" ]; then echo "neu: $fehlt"; echo "bauen=ja" >> "$GITHUB_OUTPUT"
+          elif [ "${{ github.event_name }}" = schedule ] || [ $nur_app = ja ]; then python3 pipeline/neu.py bisher/daten/stand.json >> "$GITHUB_OUTPUT"
+          else echo "bauen=ja" >> "$GITHUB_OUTPUT"; fi
       - uses: actions/setup-python@v5
         if: steps.neu.outputs.bauen == 'ja'
         with:
@@ -39,10 +58,27 @@ jobs:
         run: |
           pip install -q -r requirements.txt
           mkdir -p aus/daten
-          timeout 1200 python -u pipeline/bauen.py --ziel aus/daten
+          timeout 2700 python -u pipeline/bauen.py --ziel aus/daten
           python pipeline/abnahme.py aus/daten bisher/daten
-      - name: Umschalten (Zweig daten, ohne Verlauf)
-        if: steps.bau.outcome == 'success'
+      - name: Weg waehlen
+        id: weg
+        run: |
+          gebaut=${{ steps.bau.outcome == 'success' }}
+          if [ "${{ steps.neu.outputs.art }}" = workflow ]; then
+            q=bisher/daten; [ $gebaut = true ] && q=aus/daten
+            if [ $gebaut = true ] || { [ "${{ github.event_name }}" != schedule ] && [ -f $q/stand.json ]; }; then
+              cp -r docs seite && cp -r $q seite/daten && echo "verteilen=seite" >> "$GITHUB_OUTPUT"
+            fi
+          elif [ $gebaut = true ]; then echo "verteilen=zweig" >> "$GITHUB_OUTPUT"; fi
+          du -sh aus/daten 2>/dev/null || true
+      - name: Seite packen
+        if: steps.weg.outputs.verteilen == 'seite'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: seite
+          retention-days: 1
+      - name: Umschalten auf dem Zweig daten (ohne Verlauf)
+        if: steps.weg.outputs.verteilen == 'zweig'
         run: |
           cd aus
           git init -q -b daten
@@ -59,3 +95,16 @@ jobs:
           alter=$(python3 -c "import json,datetime as d;print(int((d.datetime.now(d.timezone.utc)-d.datetime.fromisoformat(json.load(open('bisher/daten/stand.json'))['erzeugt'].replace('Z','+00:00'))).total_seconds()//3600))" 2>/dev/null || echo 999)
           echo "::warning::Bau fehlgeschlagen, Daten sind $alter Stunden alt und bleiben stehen"
           [ "${{ github.event_name }}" = schedule ] && [ "$alter" -lt 24 ]
+  verteilen:
+    needs: bauen
+    if: needs.bauen.outputs.verteilen == 'seite'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.d.outputs.page_url }}
+    steps:
+      - id: d
+        uses: actions/deploy-pages@v4
