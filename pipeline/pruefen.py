@@ -138,7 +138,7 @@ if __name__ == "__main__":
     import os
     wurzel, fehler = (sys.argv[1] if len(sys.argv) > 1 else "daten"), 0
     print("| Revier | Groesse | Werte | Abweichung (Median) | 95 % unter | Grenze Median | bestanden |\n| --- | --- | --- | --- | --- | --- | --- |")
-    for r in sorted(os.listdir(wurzel)):
+    for r in sorted(d for d in os.listdir(wurzel) if os.path.isdir(os.path.join(wurzel, d))):
         try:
             z, s = vergleiche(os.path.join(wurzel, r), r)
         except Exception as e:

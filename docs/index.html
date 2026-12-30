@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Seewetter-Karte</title>
+<meta name="description" content="Wind, Böen, Seegang, Strömung und Wassertemperatur als bewegte Karte für Segelreviere. Kein Ersatz für amtliche Seewetterberichte, nicht zur Navigation.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://raw.githubusercontent.com; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#ffffff">
+<meta name="apple-mobile-web-app-title" content="Seewetter-Karte">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="stil.css">
+</head>
+<body>
+<div id="app">
+
+<header>
+  <button id="revier" aria-label="Revier und gespeicherte Daten"><b id="rname">Seewetter-Karte</b><span id="stand">Vorhersage wird geladen …</span></button>
+  <button id="bModus" class="svg" aria-label="Darstellung wechseln: Tag, Dämmerung, Nacht"><svg width="24" height="24" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg></button>
+  <button id="bMenu" class="svg" aria-label="Kartenoptionen"><svg width="24" height="24" viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button>
+</header>
+<div id="hinweis" role="status" hidden></div>
+
+<main id="karte" aria-label="Wetterkarte, antippen wählt einen Punkt">
+  <canvas id="cF"></canvas><canvas id="cP"></canvas><canvas id="cL"></canvas><canvas id="cG"></canvas>
+  <div id="meldung" role="status"></div>
+  <div id="linien"></div>
+  <div id="lade"><span id="ladetext">Vorhersage wird geladen</span><progress id="ladebalken" max="100" value="0"></progress><button id="bNochmal" class="knopf" hidden>Erneut versuchen</button></div>
+</main>
+<div id="skala" aria-hidden="true"></div>
+
+<nav id="ebenen" aria-label="Kartenebene"></nav>
+
+<button id="punkt" aria-label="Alle Werte an diesem Punkt zeigen"></button>
+
+<section id="zeit" aria-label="Zeitband">
+  <div id="steuer">
+    <button id="bPlay" class="svg" aria-label="Abspielen"><svg width="22" height="22" viewBox="0 0 24 24"><path id="pPlay" d="M7 4l13 8-13 8z" fill="currentColor"/></svg></button>
+    <button id="bZur" class="svg" aria-label="Eine Stunde zurück"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <div id="uhr" aria-live="off"></div>
+    <button id="bVor" class="svg" aria-label="Eine Stunde vor"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+    <button id="bJetzt">Anfang</button>
+  </div>
+  <div id="band"><canvas id="cB"></canvas><div id="lauf" tabindex="0" role="slider" aria-label="Zeitpunkt der Vorhersage" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0"><div></div></div></div>
+</section>
+</div>
+
+<dialog id="dPunkt" aria-labelledby="hPunkt"><div class="kopf"><h2 id="hPunkt"></h2><button class="svg zu" aria-label="Schließen"><svg width="24" height="24" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="leib" id="lPunkt"></div></dialog>
+<dialog id="dMenu" aria-labelledby="hMenu"><div class="kopf"><h2 id="hMenu">Karte und Grenzen</h2><button class="svg zu" aria-label="Schließen"><svg width="24" height="24" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+<div class="leib">
+  <h3>Meine Grenzen</h3>
+  <label class="zeile"><span>Im Zeitband zeigen<small>Balken über Zeitfenstern ab 3 Stunden, in denen alle drei Werte eingehalten sind</small></span><input type="checkbox" id="gAn"></label>
+  <div id="grenzen"></div>
+  <h3>Auf der Karte</h3>
+  <label class="zeile"><span>Bewegte Darstellung<small>Aus: Pfeile mit Zahlen</small></span><input type="checkbox" id="oLinien"></label>
+  <label class="zeile"><span>Isobaren</span><input type="checkbox" id="oIso"></label>
+  <label class="zeile" id="zDuese"><span>Bekannte Düsen<small>Schraffiert, nur bei Passat. Durchgezogen: das Modell zeigt die Düse, oft zu schwach. Gestrichelt: sie fehlt im Modell, rechne mit mindestens 10 kn mehr.</small></span><input type="checkbox" id="oDuese"></label>
+  <label class="zeile"><span>Echtes Modellgitter<small>Dazwischen sind die Werte berechnet</small></span><input type="checkbox" id="oGitter"></label>
+  <label class="zeile"><span>Zeiten in UTC<small>Aus: Ortszeit des Reviers</small></span><input type="checkbox" id="oUtc"></label>
+  <h3>Über die Daten</h3>
+  <p>Kein Ersatz für amtliche Seewetterberichte, nicht zur Navigation. Die Karte zeigt je Größe ein einzelnes Modell. Düsen, Kapeffekte, Grundseen und Barren kann es übersehen. Die Stufen für „Steile See“ sind eine ungeprüfte Schätzung für tiefes Wasser.</p>
+  <p>Wind, Böen, Luftdruck und Welle: ECMWF. Dünung und Wassertemperatur: Météo-France, E.U. Copernicus Marine Service. Beides über <a href="https://open-meteo.com" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0), auf ein gemeinsames Gitter umgerechnet.</p>
+  <p>Strömung: Generated using E.U. Copernicus Marine Service Information, <a href="https://data.marine.copernicus.eu/product/IBI_ANALYSISFORECAST_PHY_005_001" target="_blank" rel="noopener">Kanaren</a> und <a href="https://doi.org/10.48670/moi-00010" target="_blank" rel="noopener">Ostsee</a>. Küste: © OpenStreetMap-Mitwirkende (ODbL). Schrift: Barlow (SIL OFL 1.1).</p>
+  <p id="fassung"></p>
+</div></dialog>
+<dialog id="dRevier" aria-labelledby="hRevier"><div class="kopf"><h2 id="hRevier">Revier</h2><button class="svg zu" aria-label="Schließen"><svg width="24" height="24" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+<div class="leib">
+  <div id="reviere"></div>
+  <label class="zeile"><span>Neue Vorhersagen von selbst laden<small>Aus: Die Karte fragt vorher, das spart Datenvolumen</small></span><input type="checkbox" id="oAuto"></label>
+  <p>Ein gespeichertes Revier funktioniert ohne Netz, auch im Flugmodus. Speichere es, solange du noch Empfang hast. Auf dem iPhone bleibt es am sichersten erhalten, wenn du die Karte über „Teilen“ und „Zum Home-Bildschirm“ installierst.</p>
+</div></dialog>
+
+<script src="app.js"></script>
+</body>
+</html>
