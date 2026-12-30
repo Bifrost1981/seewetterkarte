@@ -5,9 +5,10 @@ import http from 'http'; import fs from 'fs'; import path from 'path';
 const { chromium } = createRequire(process.env.PLAYWRIGHT_ORDNER || import.meta.url)('playwright');
 const DOCS = new URL('../docs/', import.meta.url).pathname, DATEN = process.argv[2], BILD = process.argv[3];
 const typ = { html: 'text/html; charset=utf-8', js: 'text/javascript', css: 'text/css', json: 'application/json', svg: 'image/svg+xml', png: 'image/png', woff2: 'font/woff2', webmanifest: 'application/manifest+json' };
-let serverAn = true;
+let serverAn = true, aufSeite = false, seiteFragt = 0;
 const srv = http.createServer((q, a) => {
   if (!serverAn) return q.socket.destroy();
+  if (q.url.includes('/daten/')) { seiteFragt++; const f = path.join(DATEN, q.url.split('/daten/')[1].split('?')[0]); if (!aufSeite || !fs.existsSync(f)) { a.writeHead(404); return a.end(); } a.writeHead(200, { 'content-type': f.endsWith('.gz') ? 'application/gzip' : typ.json }); return a.end(fs.readFileSync(f)); }
   const n = q.url.split('?')[0].replace(/^\/seewetterkarte\//, '') || 'index.html', p = path.join(DOCS, n);
   if (!p.startsWith(DOCS) || !fs.existsSync(p) || fs.statSync(p).isDirectory()) { a.writeHead(404); return a.end(); }
   a.writeHead(200, { 'content-type': typ[p.split('.').pop()] || 'application/octet-stream' }); a.end(fs.readFileSync(p));
@@ -88,7 +89,7 @@ let o = await auf({ ctx: c, zeit: erzeugt + 5 * 36e5 }); await bereit(o, 'kanare
 ok(await o.evaluate(() => !!window.swk?.D), 'Flugmodus: gespeichertes Revier öffnet'); ok(JSON.stringify(await o.evaluate(() => swk.S.p)) === JSON.stringify(pt.map(v => +v.toFixed(4))), 'Punkt bleibt gemerkt');
 for (const e of ['welle', 'strom', 'wasser']) await o.click(`#ebenen [data-e=${e}]`); ok(!o.fehler.length, 'Flugmodus ohne Fehler', o.fehler.join('; '));
 ok(await o.evaluate(() => document.fonts.ready.then(() => document.fonts.check('600 16px "Barlow Semi Condensed"'))), 'Schrift offline');
-await o.click('#revier'); await o.waitForTimeout(300); await bild(o, 'reviere'); ok(/Gespeichert/.test(await txt(o, '#reviere')) && /Nicht gespeichert/.test(await txt(o, '#reviere')), 'Revierliste nennt Speicherstand');
+await o.click('#revier'); await o.waitForTimeout(300); await bild(o, 'reviere'); ok((await o.locator('.rev').count()) === 14 && /Gespeichert/.test(await txt(o, '#reviere')) && /Nicht gespeichert, rund 2 MB|Nicht gespeichert, rund 3 MB/.test(await txt(o, '#reviere')), 'Revierliste nennt Speicherstand');
 await o.click('[data-r="w-ostsee"]'); await o.waitForSelector('#bNochmal:not([hidden])'); await bild(o, 'kein-netz'); ok(/noch nicht gespeichert|nicht geladen/.test(await txt(o, '#ladetext')), 'nicht gespeichert + kein Netz: klarer Zustand', await txt(o, '#ladetext')); await o.close();
 
 /* 5 Veraltet und abgelaufen */
@@ -119,5 +120,16 @@ o = await auf({ ctx: c, hash: '#kanaren' }); await bereit(o); await o.click('#re
 o = await auf({ hash: '#p54.50_10.30' }); await bereit(o, 'w-ostsee'); ok(Math.abs(await o.evaluate(() => swk.S.p[0]) - 54.5) < 1e-6, 'Adresse mit Punkt'); await o.context().close();
 for (const [w, h] of [[320, 568], [844, 390], [820, 1180], [1440, 900]]) { o = await auf({ w, h, hash: '#w-ostsee' }); await bereit(o); await bild(o, `groesse-${w}`); const m = await o.evaluate(() => [document.documentElement.scrollWidth - innerWidth, document.getElementById('karte').clientHeight, document.getElementById('band').getBoundingClientRect().bottom - innerHeight]); ok(m[0] <= 0 && m[1] >= 200 && m[2] <= 1, `${w}×${h} passt`, m.join()); await o.context().close(); }
 o = await auf({ reduziert: true }); await bereit(o); ok(await o.evaluate(() => !swk.S.linien), '„Bewegung reduzieren“: keine Partikel'); 
+await o.context().close();
+/* 10 Alle Reviere: Karte, Küste, Orte, Punktwerte */
+const ids = Object.keys(JSON.parse(fs.readFileSync(new URL('../pipeline/reviere.json', import.meta.url))));
+for (const id of ids) { o = await auf({ hash: '#' + id }); await bereit(o, id); await o.waitForTimeout(300);
+  const m = await o.evaluate(() => { const k = (g, f) => swk.wert(g, f, ...swk.S.p, swk.S.t); return [k('wind', 'u'), k('welle', 'hoehe'), k('strom', 'u'), k('temperatur', 'wasser'), swk.D.fein.length].map(v => +v.toFixed(2)); });
+  await bild(o, `revier-${id}`); await o.click('#ebenen [data-e=strom]'); await bild(o, `strom-${id}`); await o.click('#punkt'); if (id === 'ostsee') await bild(o, 'uebersicht-punkt');
+  ok(m.every(v => v === v) && !o.fehler.length, `${id}: Startpunkt hat alle Werte`, m.join(' ') + o.fehler.join('; '));
+  if (id === 'ostsee') { const z = await o.evaluate(() => swk.S.t); await o.click('[data-detail]'); await bereit(o, 'z-ostsee'); ok(await o.evaluate(() => Math.abs(swk.S.p[0] - 57.2) < .01), 'Übersicht führt ins Detailrevier zum selben Punkt', String(z)); }
+  await o.context().close(); }
+/* 11 Daten liegen neben der App (Pages): dann wird nur dort gefragt */
+aufSeite = true; o = await auf({ hash: '#deutsche-bucht' }); await bereit(o, 'deutsche-bucht'); ok(o.context().anfragen.length === 0, 'Daten von der eigenen Adresse'); await o.context().close();
 await br.close(); srv.close(); fs.rmSync(`${DATEN}/kanaren/${nd}`);
 console.log(`\n${n - schlecht} von ${n} bestanden`); process.exit(schlecht ? 1 : 0);

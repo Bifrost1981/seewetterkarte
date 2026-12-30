@@ -1,7 +1,7 @@
 'use strict';
 {
 /* Wird von werkzeug/fassung.py gesetzt */
-const FASSUNG='9a3cc053';
+const FASSUNG='0f98863a';
 const $=i=>document.getElementById(i),KN=1,H=36e5,PI=Math.PI;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const komma=(v,n=0)=>v.toFixed(n).replace('.',',');
@@ -42,26 +42,15 @@ const css=c=>`rgb(${c})`,textAuf=c=>S.modus==='nacht'?(c[0]>150?'#120303':'#ff8a
 const S={revier:'kanaren',ebene:'wind',modus:'tag',t:0,utc:false,auto:true,punkte:{},linien:!matchMedia('(prefers-reduced-motion:reduce)').matches,iso:false,duese:true,gitter:false,gAn:true,gw:20,gb:28,gh:2};
 try{Object.assign(S,JSON.parse(localStorage.getItem('swk:einstellungen')||'{}'),{t:0})}catch(e){}
 const merke=()=>{try{const{t,p,...r}=S;localStorage.setItem('swk:einstellungen',JSON.stringify(r))}catch(e){}};
-const REV={
- kanaren:{name:'Kanarische Inseln',tz:'Atlantic/Canary',p:[28.12,-15.95],start:[28.4,-15.75],helm:'kanaren',
-  orte:[['Lanzarote',29.04,-13.66,0,1],['Fuerteventura',28.42,-14.02,0,1],['Gran Canaria',27.95,-15.6,0,1],['Teneriffa',28.27,-16.62,0,1],['La Gomera',28.12,-17.24,0,1],['La Palma',28.67,-17.86,0,1],['El Hierro',27.74,-18.02,0,1],['La Graciosa',29.25,-13.51,260,1],
-   ['Las Palmas',28.13,-15.425,0],['Santa Cruz',28.47,-16.243,0],['Arrecife',28.96,-13.54,95],['Puerto del Rosario',28.497,-13.857,110],['Los Cristianos',28.047,-16.718,110],['San Sebastián',28.089,-17.108,130],['Santa Cruz de la Palma',28.677,-17.765,110],['Morro Jable',28.05,-14.36,130],['Mogán',27.817,-15.763,150],['La Restinga',27.64,-17.98,140],['Corralejo',28.74,-13.86,180],['Playa Blanca',28.858,-13.835,220],['Pasito Blanco',27.747,-15.62,260],['Agaete',28.1,-15.709,220],['Radazul',28.402,-16.325,260],['Garachico',28.373,-16.762,240],['Tazacorte',28.643,-17.945,200],['Valle Gran Rey',28.08,-17.332,260],['La Estaca',27.783,-17.902,220],['Gran Tarajal',28.21,-14.022,200]],
-  /* Mittellinie in Windrichtung (Nordostpassat): [Breite, Länge, halbe Breite in Grad]. m: im Modell erkennbar */
-  duesen:[
-   {n:'Kanal Teneriffa–Gran Canaria',m:1,a:[[28.6,-15.82,.05],[28.42,-15.9,.15],[28.15,-16.04,.21],[27.88,-16.28,.2],[27.6,-16.58,.16],[27.35,-16.88,.09],[27.2,-17.08,.02]]},
-   {n:'Kanal La Palma–La Gomera',m:1,a:[[28.64,-17.42,.04],[28.5,-17.5,.12],[28.28,-17.68,.16],[28.05,-17.92,.13],[27.92,-18.15,.08],[27.85,-18.32,.02]]},
-   {n:'Südosten von Gran Canaria (Gando bis Maspalomas)',m:1,a:[[28.06,-15.27,.03],[27.92,-15.27,.08],[27.7,-15.36,.12],[27.5,-15.56,.13],[27.3,-15.82,.09],[27.17,-16.0,.02]]},
-   {n:'Kanal Teneriffa–La Gomera',m:0,a:[[28.42,-16.98,.02],[28.28,-16.98,.07],[28.1,-16.98,.095],[27.92,-17.07,.09],[27.74,-17.22,.05],[27.65,-17.32,.015]]},
-   {n:'Kanal Fuerteventura–Gran Canaria (vor Jandía)',m:0,a:[[28.28,-14.6,.03],[28.14,-14.64,.11],[27.95,-14.74,.14],[27.75,-14.89,.1],[27.6,-15.03,.02]]},
-   {n:'Bocayna-Straße (Lanzarote–Fuerteventura)',m:0,a:[[28.88,-13.68,.035],[28.81,-13.85,.05],[28.73,-14.03,.06],[28.62,-14.2,.03]]},
-   {n:'El Río (La Graciosa–Lanzarote)',m:0,a:[[29.27,-13.42,.02],[29.22,-13.5,.02],[29.12,-13.62,.03]]}]},
- 'w-ostsee':{name:'Westliche Ostsee',tz:'Europe/Berlin',p:[54.6,11.0],start:[54.85,11.6],helm:'ostsee',
-  orte:[['Kopenhagen',55.69,12.6,0],['Kiel',54.33,10.15,0],['Göteborg',57.695,11.93,0],['Rostock',54.15,12.1,0],['Aarhus',56.155,10.22,0],['Malmö',55.61,12.99,0],['Travemünde',53.96,10.87,0],['Stralsund',54.317,13.1,0],['Flensburg',54.795,9.435,0],['Rügen',54.45,13.42,60,1],['Bornholm',55.13,14.92,0,1],['Fehmarn',54.455,11.13,70,1],['Lolland',54.78,11.35,60,1],['Seeland',55.5,11.9,0,1],['Fünen',55.32,10.35,0,1],
-   ['Helsingborg',56.045,12.69,80],['Rønne',55.1,14.69,80],['Sassnitz',54.51,13.645,85],['Korsør',55.33,11.13,90],['Grenaa',56.41,10.925,85],['Trelleborg',55.37,13.155,90],['Ystad',55.425,13.825,85],['Halmstad',56.665,12.85,80],['Varberg',57.11,12.24,80],['Anholt',56.71,11.52,90,1],['Læsø',57.27,11.0,80,1],['Samsø',55.86,10.61,110,1],['Møn',54.98,12.35,120,1],['Falster',54.82,11.93,120,1],['Langeland',54.95,10.8,200,1],['Ærø',54.88,10.37,200,1],['Svendborg',55.057,10.615,110],['Kalundborg',55.677,11.09,110],['Nyborg',55.306,10.79,130],['Gedser',54.573,11.925,110],['Wismar',53.9,11.455,110],['Heiligenhafen',54.373,10.985,130],['Kolding',55.492,9.5,130],['Sønderborg',54.912,9.783,120],['Fredericia',55.56,9.755,150],['Helsingør',56.035,12.617,160],['Simrishamn',55.557,14.355,120],['Greifswald',54.1,13.45,120],['Świnoujście',53.91,14.26,100],['Kappeln',54.663,9.935,160],['Eckernförde',54.475,9.84,170],['Laboe',54.402,10.215,300],['Burgstaaken',54.418,11.19,220],['Großenbrode',54.36,11.085,300],['Grömitz',54.14,10.95,220],['Neustadt',54.1,10.81,260],['Kühlungsborn',54.153,11.77,200],['Barth',54.37,12.725,220],['Marstal',54.853,10.525,200],['Rudkøbing',54.937,10.708,240],['Faaborg',55.093,10.235,200],['Nakskov',54.83,11.135,200],['Kerteminde',55.45,10.665,210],['Juelsminde',55.715,10.015,200],['Ebeltoft',56.195,10.673,200],['Vordingborg',55.005,11.905,200],['Klintholm',54.953,12.465,240],['Rødvig',55.253,12.373,240],['Køge',55.455,12.198,190],['Lauterbach',54.342,13.5,260],['Vitte',54.568,13.108,280],['Glowe',54.572,13.463,320],['Nexø',55.06,15.135,200],['Ballen',55.817,10.643,260],['Skanör',55.417,12.83,240],['Frederikshavn',57.435,10.545,75]],duesen:[]}};
+const REV=REVIERE;for(const r of Object.values(REV)){r.duesen??=[];const[a,b,c,d]=r.grenze;r.orte??=ORTE.filter(([,la,lo])=>la>a-.6&&la<b+.6&&lo>c-1&&lo<d+1)}
+const ZONE={'Europe/Berlin':'Mitteleuropa','Europe/London':'Großbritannien','Europe/Helsinki':'Finnland und Baltikum','Atlantic/Canary':'Kanaren'};
+/* Detailreviere, in denen ein Punkt liegt; zuerst das, in dem er am weitesten vom Rand entfernt ist */
+const details=(la,lo)=>Object.keys(REV).filter(i=>!REV[i].uebersicht).map(i=>{const[a,b,c,d]=REV[i].grenze,k=Math.cos(la*PI/180);return[i,Math.min(la-a,b-la,(lo-c)*k,(d-lo)*k)]}).filter(q=>q[1]>=0).sort((x,y)=>y[1]-x[1]).map(q=>q[0]);
 
 /* ---------- Speicher ---------- */
 /* Eigene Datenbank statt Cache-Speicher: Seewetter und EuroHelm liegen unter derselben Adresse und räumen bei ihren Aktualisierungen fremde Caches ab. */
-const QUELLE='https://raw.githubusercontent.com/Bifrost1981/seewetterkarte/daten/daten/';
+/* Zuerst neben der App (GitHub Pages), sonst vom Zweig daten */
+const QUELLEN=['daten/','https://raw.githubusercontent.com/Bifrost1981/seewetterkarte/daten/daten/'];
 let dbv=null;const db=()=>dbv??=new Promise((ok,nein)=>{const r=indexedDB.open('seewetterkarte',1);r.onupgradeneeded=()=>{for(const n of['huelle','daten'])if(!r.result.objectStoreNames.contains(n))r.result.createObjectStore(n)};r.onsuccess=()=>{r.result.onversionchange=()=>{r.result.close();dbv=null};ok(r.result)};r.onerror=()=>nein(r.error);r.onblocked=()=>nein(Error('Datenbank gesperrt'))}).catch(e=>{dbv=null;throw e});
 const dbTu=async(art,f)=>{const d=await db();return new Promise((ok,nein)=>{const t=d.transaction('daten',art),q=f(t.objectStore('daten'));t.oncomplete=()=>ok(q?.result);t.onerror=t.onabort=()=>nein(t.error||Error('Speichern abgebrochen'))})};
 const hol=id=>dbTu('readonly',s=>s.get(id)).catch(()=>null),leg=(id,v)=>dbTu('readwrite',s=>s.put(v,id)),weg0=id=>dbTu('readwrite',s=>s.delete(id));
@@ -70,13 +59,13 @@ const hol=id=>dbTu('readonly',s=>s.get(id)).catch(()=>null),leg=(id,v)=>dbTu('re
 const TEILE=['wetter','strom'],umfang=k=>TEILE.reduce((s,n)=>s+k[n].gepackt,0),MB=n=>komma(n/1e6,1)+' MB';
 /* Netz mit Frist: hängende Verbindungen im Hafen-WLAN sollen nicht ewig blockieren */
 async function netz(url,frist,o={}){const a=new AbortController();let u=setTimeout(()=>a.abort(),frist);const r=await fetch(url,{...o,signal:a.signal});if(!r.ok)throw Error('HTTP '+r.status);return{r,weiter:()=>{clearTimeout(u);u=setTimeout(()=>a.abort(),frist)},fertig:()=>clearTimeout(u)}}
-async function koepfe(id){const n=await netz(QUELLE+id+'.json',15000,{cache:'no-cache'});try{const k=await n.r.json();for(const t of TEILE)if(k[t]?.format!==1||!/^[a-z]+-[0-9a-f]{10}\.bin\.gz$/.test(k[t].datei))throw Error('unbekanntes Format');return k}finally{n.fertig()}}
+async function koepfe(id){let f;for(const q of QUELLEN)try{const n=await netz(q+id+'.json',15000,{cache:'no-cache'});try{const k=await n.r.json();for(const t of TEILE)if(k[t]?.format!==1||!/^[a-z]+-[0-9a-f]{10}\.bin\.gz$/.test(k[t].datei))throw Error('unbekanntes Format');k.quelle=q;return k}finally{n.fertig()}}catch(e){f=e}throw f}
 const gleich=(a,b)=>!!a&&!!b&&TEILE.every(n=>a[n].datei===b[n].datei);
 /* Lädt beide Teile, prüft Länge und Prüfsumme und liefert erst dann. Unveränderte Teile kommen aus dem Speicher. */
 async function hole(id,k,alt,fort){
  const teile={},ganz=umfang(k);let da=0;
  for(const t of TEILE){const e=k[t];if(alt&&alt.k[t].datei===e.datei){teile[t]=alt.teile[t];da+=e.gepackt;continue}
-  const n=await netz(QUELLE+id+'/'+e.datei,30000),L=n.r.body.getReader(),st=[];let m=0;
+  const n=await netz(k.quelle+id+'/'+e.datei,30000),L=n.r.body.getReader(),st=[];let m=0;
   try{for(;;){const{done,value}=await L.read();if(done)break;n.weiter();st.push(value);m+=value.length;fort(da+Math.min(m,e.gepackt),ganz)}}finally{n.fertig()}
   if(m!==e.gepackt)throw Error('unvollständig');
   const b=await new Blob(st).arrayBuffer();
@@ -87,17 +76,20 @@ async function hole(id,k,alt,fort){
 
 /* ---------- Pakete lesen ---------- */
 const LANDG=new Map();
+/* Küste je Revier; liegt beim Revier im Speicher, damit die App selbst klein bleibt */
+async function kueste(id){const a=await hol('land:'+id);if(a&&a.h===LAND[id])return a.j;
+ try{const n=await netz('land/'+id+'.json?'+LAND[id],30000);try{const j=await n.r.json();await leg('land:'+id,{h:LAND[id],j}).catch(()=>{});return j}finally{n.fertig()}}catch(e){if(a)return a.j;throw e}}
 async function land(id){
  if(LANDG.has(id))return LANDG.get(id);
- const a=await fetch('land/'+id+'.json');if(!a.ok)throw Error('Küste '+a.status);const j=await a.json(),o={};
+ const j=await kueste(id),o={};
  for(const s of['grob','fein']){const K=new Map();for(const q of j[s]){let x=0,y=0,a=1e9,b=-1e9,c=1e9,d=-1e9;const P=[];for(let i=0;i<q.length;i+=2){x+=q[i];y+=q[i+1];const X=x/1e4,Y=-merc(y/1e4);P.push(X,Y);a=Math.min(a,X);b=Math.max(b,X);c=Math.min(c,Y);d=Math.max(d,Y)}const k=P.length>1500?Symbol():(a/.5|0)+'/'+(c/.8|0);let g=K.get(k);if(!g)K.set(k,g={p:new Path2D(),b:[1e9,-1e9,1e9,-1e9]});g.b=[Math.min(g.b[0],a),Math.max(g.b[1],b),Math.min(g.b[2],c),Math.max(g.b[3],d)];for(let i=0;i<P.length;i+=2)i?g.p.lineTo(P[i],P[i+1]):g.p.moveTo(P[0],P[1]);g.p.closePath()}o[s]=[...K.values()]}
- LANDG.set(id,o);return o}
+ if(LANDG.size>2)LANDG.delete(LANDG.keys().next().value);LANDG.set(id,o);return o}
 async function entpacke(id,p){
  const D={id,g:{},k:p.k,erzeugt:Date.parse(p.k.wetter.erzeugt),...await land(id)};
  for(const t of TEILE){
   const roh=new Uint8Array(await new Response(new Blob([p.teile[t]]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
   for(const[name,e]of Object.entries(p.k[t].gruppen)){
-   const G=p.k[t].gitter[name],nt=e.zeiten.length,m=G.ny*G.nx,o={...G,z:e.zeiten.map(x=>Date.parse(x)),modell:e.modell,laeufe:e.laeufe,m,f:{}};
+   const G=p.k[t].gitter[name],nt=e.zeiten.length,m=G.ny*G.nx,o={...G,z:e.zeiten.map(x=>Date.parse(x)),modell:e.modell,laeufe:e.laeufe,ergaenzt:e.ergaenzt||[],m,f:{}};
    for(const[f,x]of Object.entries(e.felder)){
     const N=nt*m,u=new Uint16Array(N),w=new Float32Array(N),A=x.ab,B=x.ab+N,q=x.faktor;
     for(let i=0;i<N;i++){let v=roh[A+i]|roh[B+i]<<8;if(i>=m)v=v+u[i-m]&65535;u[i]=v;const s=v<<16>>16;w[i]=s===-32768?NaN:s*q}
@@ -196,11 +188,11 @@ function malLand(){const c=xG,g=D.g.wind;c.setTransform(dpr,0,0,dpr,0,0);c.clear
  c.save();c.translate(W/2-A.lo*A.z,Ho/2+merc(A.la)*A.z);c.scale(A.z,A.z);c.lineJoin='round';
  c.strokeStyle=F.saum;c.lineWidth=7/A.z;for(const l of L)c.stroke(l.p);c.fillStyle=F.land;for(const l of L)c.fill(l.p,'nonzero');c.strokeStyle=F.ufer;c.lineWidth=(fein?1:.8)/A.z;for(const l of L)c.stroke(l.p);c.restore();
  /* Rand des Reviers */
- c.strokeStyle=F.magenta;c.lineWidth=1;c.setLineDash([8,5]);const xx=X(g.west),yy=Y(g.sued+(g.ny-1)*.1);c.strokeRect(xx,yy,X(g.west+(g.nx-1)*.1)-xx,Y(g.sued)-yy);c.setLineDash([]);
+ c.strokeStyle=F.magenta;c.lineWidth=1;c.setLineDash([8,5]);const xx=X(g.west),yy=Y(g.sued+(g.ny-1)*g.schritt);c.strokeRect(xx,yy,X(g.west+(g.nx-1)*g.schritt)-xx,Y(g.sued)-yy);c.setLineDash([]);
  /* Namen nach Rang; was sich überdecken würde, entfällt. Häfen mit Punkt, Inseln und Landschaften ohne. */
  c.lineJoin='round';c.textBaseline='middle';const belegt=[[X(S.p[1])-14,Y(S.p[0])-14,X(S.p[1])+14,Y(S.p[0])+14]],frei=b=>b[0]>2&&b[2]<W-2&&b[1]>2&&b[3]<Ho-2&&!belegt.some(q=>b[0]<q[2]&&b[2]>q[0]&&b[1]<q[3]&&b[3]>q[1]);
  for(const[n,la,lo,ab,insel]of REV[S.revier].orte){if(ab>A.z)continue;const x=X(lo),y=Y(la);if(x<(insel?6:-20)||x>W+(insel?-6:20)||y<-20||y>Ho+20)continue;c.font=(insel?'italic 600 15px':ab?'500 13.5px':'600 14px')+' "Barlow Semi Condensed",sans-serif';const w=c.measureText(n).width;
-  const lagen=insel?[0,15,-15,28].map(d=>[Math.max(5,Math.min(W-w-5,x-w/2)),y+d]):[[x+7,y],[x-7-w,y],[x-w/2,y-13],[x-w/2,y+13]];const p=lagen.find(([a,b])=>frei([a-3,b-8,a+w+3,b+8]));if(!p&&(insel||ab))continue;
+  const lagen=insel?[0,15,-15,28].map(d=>[Math.max(5,Math.min(W-w-5,x-w/2)),y+d]):[[x+7,y],[x-7-w,y],[x-w/2,y-13],[x-w/2,y+13]];const p=lagen.find(([a,b])=>frei([a-3,b-8,a+w+3,b+8]));if(!p&&(insel||ab||REV[S.revier].uebersicht))continue;
   if(!insel){c.beginPath();c.arc(x,y,3.1,0,7);c.fillStyle=F.tinte;c.fill();c.strokeStyle=F.papier;c.lineWidth=1.3;c.stroke();belegt.push([x-4,y-4,x+4,y+4])}
   if(!p)continue;belegt.push([p[0]-3,p[1]-8,p[0]+w+3,p[1]+8]);c.textAlign='left';c.strokeStyle=F.halo;c.lineWidth=3.4;c.strokeText(n,...p);c.fillStyle=insel?F.leise:F.tinte;c.fillText(n,...p)}
  c.textBaseline='alphabetic';
@@ -291,7 +283,7 @@ const ort=([la,lo])=>`${komma(Math.abs(la),2)}° ${la>=0?'N':'S'}, ${komma(Math.
 function werte(){const[la,lo]=S.p,t=S.t,q=(g,f)=>wert(g,f,la,lo,t),u=q('wind','u'),v=q('wind','v'),a=q('strom','u'),b=q('strom','v');
  return{w:Math.hypot(u,v),wg:grad(u,v),b:q('wind','boeen'),d:q('wind','druck')+1000,h:q('welle','hoehe'),p:q('welle','periode'),hg:grad(q('welle','u'),q('welle','v')),dh:q('duenung','hoehe'),dp:q('duenung','periode'),dg:grad(q('duenung','u'),q('duenung','v')),s:Math.hypot(a,b),sg:grad(a,b),wa:q('temperatur','wasser')}}
 function malPunkt(){const q=werte(),ms=D.t0+S.t*H;
- $('punkt').innerHTML=`<span class="wind">${kompass(q.wg)}<span>${Math.round(q.w)}<small> kn</small></span></span><span class="k">${ri(q.wg+180)} ${bft(q.w)} Bft<span>Böen ${Math.round(q.b)}</span></span><span class="k">${q.h===q.h?`${komma(q.h,1)} m, ${Math.round(q.p)} s`:'Keine Seedaten'}<span>${q.s===q.s?`Strom ${komma(q.s,1)} kn`:ms>D.g.strom.z.at(-1)&&q.h===q.h?'Strom: keine Daten':q.h===q.h?'Strom: keine Daten':'an oder zu nah an Land'}</span></span><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>`;
+ $('punkt').innerHTML=`<span class="wind">${kompass(q.wg)}<span>${Math.round(q.w)}<small> kn</small></span></span><span class="k">${ri(q.wg+180)} ${bft(q.w)} Bft<span>Böen ${Math.round(q.b)}</span></span><span class="k">${q.h===q.h?`${komma(q.h,1)} m, ${Math.round(q.p)} s`:'Keine Seedaten'}<span>${q.s===q.s?`Strom ${komma(q.s,1)} kn`:ms>D.g.strom.z.at(-1)&&q.h===q.h?'Strom: keine Daten':q.h===q.h?'Strom: keine Daten':(REV[S.revier].eis?'Land, Küste oder Eis':'an oder zu nah an Land')}</span></span><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>`;
  $('uhr').innerHTML=`${tag(ms)}, ${uhr(ms)} ${S.t>168?'<small>Trend</small>':''}`;
  const e=EB.find(e=>e.id===S.ebene),zw=e.id==='steil'?probe(steil(S.t),...S.p):{wind:q.w,boeen:q.b,welle:q.h,duenung:q.dh,strom:q.s,wasser:q.wa}[e.id],zg=$('zeiger');if(zg){zg.style.display=zw===zw?'':'none';if(zw===zw)zg.style.left=Math.max(.6,Math.min(99.4,pos(stufen(e.sk),zw)*100))+'%'}
  const l=$('lauf');l.setAttribute('aria-valuenow',Math.round(S.t));l.setAttribute('aria-valuetext',`${tag(ms)} ${uhr(ms)}, Wind ${Math.round(q.w)} Knoten`)}
@@ -300,9 +292,10 @@ function zeigPunkt(){const q=werte(),ms=D.t0+S.t*H,[la,lo]=S.p,see=q.h===q.h,k='
  const ge=gegen(la,lo,S.t),gn=ge&&(ge.g==='welle'?'See':'Dünung'),gz=ge&&ge.k>=60?[ge.k>=120?`Wind gegen ${gn}`:ge.k>=90?`Wind schräg gegen ${gn}`:'Kreuzsee',`${Math.round(ge.k/5)*5}° Winkel`,`Der Wind weht nach ${ri(q.wg)}, die ${gn} läuft nach ${ri(ge.g==='welle'?q.hg:q.dg)}. ${ge.k>=120?'Die See wird unruhig und kurz':'Zwei Seen laufen durcheinander'}. In der Steilheit nicht enthalten.`]:null;
  const z=[['Wind',`aus ${ri(q.wg+180)}, ${Math.round(q.w)} kn (${bft(q.w)} Bft)`],['Böen',`bis ${Math.round(q.b)} kn (${bft(q.b)} Bft)`,'Höchstwert des Zeitraums'],
   ['Welle',see?`${komma(q.h,1)} m aus ${ri(q.hg+180)}, ${Math.round(q.p)} s`:k,see?`Einzelne Wellen bis etwa ${komma(q.h*2,1)} m`:''],['Dünung',q.dh===q.dh?`${komma(q.dh,1)} m aus ${ri(q.dg+180)}, ${Math.round(q.dp)} s`:k],
-  ['Steilheit',see?(sn===4?'sehr steil, Brecher möglich':{normal:'normale Windsee',flach:'flach',lang:'lange, flache See',steil:'steil'}[SK.steil.t[sn]]):k,see?(fs>=1.05?`Der Strom setzt nach ${ri(q.sg)}, die Welle läuft nach ${ri(q.hg)}: Das macht sie rund ${Math.round((fs-1)*20)*5} % steiler. `:fs<=.95?`Der Strom läuft mit der Welle und macht sie rund ${Math.round((1-fs)*20)*5} % flacher. `:'')+'Schätzung für tiefes Wasser':''],...(gz?[gz]:[]),['Strom',q.s===q.s?`setzt nach ${ri(q.sg)}, ${komma(q.s,1)} kn`:k],['Wasser',q.wa===q.wa?`${komma(q.wa,1)} °C`:k],['Luftdruck',`${Math.round(q.d)} hPa`]];
+  ['Steilheit',see?(sn===4?'sehr steil, Brecher möglich':{normal:'normale Windsee',flach:'flach',lang:'lange, flache See',steil:'steil'}[SK.steil.t[sn]]):k,see?(fs>=1.05?`Der Strom setzt nach ${ri(q.sg)}, die Welle läuft nach ${ri(q.hg)}: Das macht sie rund ${Math.round((fs-1)*20)*5} % steiler. `:fs<=.95?`Der Strom läuft mit der Welle und macht sie rund ${Math.round((1-fs)*20)*5} % flacher. `:'')+`Schätzung für Wassertiefen ab etwa ${Math.max(5,Math.ceil(.39*q.p*q.p/5)*5)} m, in flacherem Wasser wird die See steiler`:''],...(gz?[gz]:[]),['Strom',q.s===q.s?`setzt nach ${ri(q.sg)}, ${komma(q.s,1)} kn`:k],['Wasser',q.wa===q.wa?`${komma(q.wa,1)} °C`:k],['Luftdruck',`${Math.round(q.d)} hPa`]];
  const dz=duese(la,lo);if(dz)z.splice(2,0,['Düse',dz.n,dz.m?'Das Modell zeigt sie, unterschätzt sie aber oft':'Fehlt im Modell: mit mindestens 10 kn mehr rechnen']);
- $('lPunkt').innerHTML=`<p>${tag(ms)}, ${uhr(ms)} ${S.utc?'UTC':`Ortszeit ${l.tz==='Atlantic/Canary'?'Kanaren':'Deutschland'}`}</p><dl>${z.map(([a,b,c])=>`<dt>${a}</dt><dd>${esc(b)}${c?`<small>${esc(c)}</small>`:''}</dd>`).join('')}</dl><div class="links"><a href="https://bifrost1981.github.io/seewetter/#p${la.toFixed(3)}_${lo.toFixed(3)}" target="_blank" rel="noopener">Seewetter-Bericht für diesen Punkt</a><a href="https://bifrost1981.github.io/eurohelm/?revier=${l.helm}" target="_blank" rel="noopener">Seekarte in EuroHelm</a></div><p>Modelle: Wind, Böen und Welle ECMWF (9 km), Dünung und Wassertemperatur Météo-France (8 km), Strom ${D.g.strom.modell==='meteofrance_currents'?'ersatzweise Météo-France (8 km)':'Copernicus Marine (hier auf rund 5 km zusammengefasst)'}. Der Bericht nutzt das Mittel mehrerer Modelle und kann abweichen. Kleine Inseln und Kaps löst das Modell nicht auf.</p>`;
+ $('lPunkt').innerHTML=`<p>${tag(ms)}, ${uhr(ms)} ${S.utc?'UTC':`Ortszeit ${ZONE[l.tz]}`}</p><dl>${z.map(([a,b,c])=>`<dt>${a}</dt><dd>${esc(b)}${c?`<small>${esc(c)}</small>`:''}</dd>`).join('')}</dl><div class="links"><a href="https://bifrost1981.github.io/seewetter/#p${la.toFixed(3)}_${lo.toFixed(3)}" target="_blank" rel="noopener">Seewetter-Bericht für diesen Punkt</a>${l.helm?`<a href="https://bifrost1981.github.io/eurohelm/?revier=${l.helm}" target="_blank" rel="noopener">Seekarte in EuroHelm</a>`:''}</div><p>Modelle: Wind, Böen und Welle ECMWF (9 km), Dünung und Wassertemperatur Météo-France (8 km), Strom ${D.g.strom.modell==='meteofrance_currents'?'ersatzweise Météo-France (8 km)':'Copernicus Marine (hier auf rund ${Math.round(D.g.strom.schritt*111)} km zusammengefasst)'}. Der Bericht nutzt das Mittel mehrerer Modelle und kann abweichen. Kleine Inseln und Kaps löst das Modell nicht auf.</p>`;
+ if(l.uebersicht){const d=details(la,lo).slice(0,2);$('lPunkt').querySelector('dl').insertAdjacentHTML('beforebegin',`<p>Übersicht mit rund 28 km zwischen den Punkten. ${d.length?'Genauer zeigt es:':''}</p>${d.map(i=>`<button class="knopf" data-detail="${i}">${esc(REV[i].name)}</button>`).join(' ')}`)}
  $('dPunkt').showModal()}
 
 /* ---------- Ablauf ---------- */
@@ -327,7 +320,7 @@ const lage=e=>{const r=K.getBoundingClientRect();return[e.clientX-r.left,e.clien
 K.addEventListener('pointermove',e=>{if(!Z.has(e.pointerId))return;const a=Z.get(e.pointerId),b=lage(e);if(Z.size===1){weg+=Math.hypot(b[0]-a[0],b[1]-a[1]);if(weg>6){A.lo-=(b[0]-a[0])/A.z;A.la=inv(merc(A.la)+(b[1]-a[1])/A.z);Z.set(e.pointerId,b);halte();leer();NEU(9)}}
  else{const o=[...Z].find(([i])=>i!==e.pointerId)[1],f=Math.hypot(b[0]-o[0],b[1]-o[1])/Math.max(20,Math.hypot(a[0]-o[0],a[1]-o[1]));zoom(f,(b[0]+o[0])/2,(b[1]+o[1])/2);Z.set(e.pointerId,b)}});
 function zoom(f,x,y){const lo=LO(x),m=merc(LA(y));A.z*=f;halte();A.lo=lo-(x-W/2)/A.z;A.la=inv(m+(y-Ho/2)/A.z);halte();leer();NEU(9)}
-const los=e=>{if(!Z.has(e.pointerId))return;Z.delete(e.pointerId);if(e.type==='pointerup'&&weg<=6){const[x,y]=lage(e);S.p=[LA(y),LO(x)];const g=D.g.wind;S.p[0]=Math.max(g.sued,Math.min(g.sued+(g.ny-1)*.1,S.p[0]));S.p[1]=Math.max(g.west,Math.min(g.west+(g.nx-1)*.1,S.p[1]));S.punkte[S.revier]=S.p.map(v=>+v.toFixed(4));merke();reihe();NEU()}};
+const los=e=>{if(!Z.has(e.pointerId))return;Z.delete(e.pointerId);if(e.type==='pointerup'&&weg<=6){const[x,y]=lage(e);S.p=[LA(y),LO(x)];const g=D.g.wind;S.p[0]=Math.max(g.sued,Math.min(g.sued+(g.ny-1)*g.schritt,S.p[0]));S.p[1]=Math.max(g.west,Math.min(g.west+(g.nx-1)*g.schritt,S.p[1]));S.punkte[S.revier]=S.p.map(v=>+v.toFixed(4));merke();reihe();NEU()}};
 K.addEventListener('pointerup',los);K.addEventListener('pointercancel',los);
 K.addEventListener('wheel',e=>{e.preventDefault();if(D)zoom(Math.exp(-e.deltaY*.0015),...lage(e))},{passive:false});
 
@@ -336,12 +329,13 @@ const ro=new ResizeObserver(groesse);ro.observe(K);
 function ebenen(){$('ebenen').innerHTML=EB.map(e=>`<button data-e="${e.id}" aria-pressed="${e.id===S.ebene}">${e.n}</button>`).join('')}
 $('ebenen').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.ebene=b.dataset.e;for(const x of $('ebenen').children)x.setAttribute('aria-pressed',x===b);b.scrollIntoView({inline:'center',block:'nearest',behavior:'smooth'});merke();skala();linie();leer();NEU()};
 const MODELL={ecmwf_ifs:'ECMWF IFS, 9 km',ecmwf_wam:'ECMWF WAM, 9 km',meteofrance_wave:'Météo-France, 8 km',meteofrance_sea_surface_temperature:'Météo-France, 8 km'};
-const kopfzeile=()=>{const g=D.g[{boeen:'wind',steil:'welle',wasser:'temperatur'}[S.ebene]||S.ebene],m=MODELL[g.modell]||(g.modell==='meteofrance_currents'?'Météo-France SMOC, 8 km':g.modell.includes('ibi')?'Copernicus IBI, 3 km':g.modell.includes('bal')?'Copernicus Baltic, 2 km':g.modell),z=g.laeufe&&Date.parse(g.laeufe[0].lauf);
+const kopfzeile=()=>{const g=D.g[{boeen:'wind',steil:'welle',wasser:'temperatur'}[S.ebene]||S.ebene],m=MODELL[g.modell]||(g.modell==='meteofrance_currents'?'Météo-France SMOC, 8 km':g.modell.includes('ibi')?'Copernicus IBI, 3 km':g.modell.includes('bal')?(g.ergaenzt.length?'Copernicus Baltic und NWS':'Copernicus Baltic, 2 km'):g.modell.includes('nws')?'Copernicus NWS, 1,5 km':g.modell),z=g.laeufe&&Date.parse(g.laeufe[0].lauf);
  $('stand').textContent=S.ebene==='steil'?'Aus ECMWF WAM und Copernicus':m+(z?`, Lauf ${tag(z)}, ${uhr(z)}`:`, geladen ${tag(D.erzeugt)}, ${uhr(D.erzeugt)}`)};
 const linie=()=>{if(D)kopfzeile();if(S.ebene==='steil')return;const p=strich()||kamm();$('linien').textContent={wind:'Linien: Wind',strom:'Linien: Strom',welle:'Wellenkämme',duenung:'Dünungskämme'}[p]||''};
 const MO=['tag','daemmer','nacht'];
 function modus(){document.documentElement.dataset.modus=S.modus;fz();if(D){skala();leer();NEU()}}
 $('bModus').onclick=()=>{S.modus=MO[(MO.indexOf(S.modus)+1)%3];merke();modus()};
+$('lPunkt').addEventListener('click',e=>{const i=e.target.dataset?.detail;if(!i)return;S.punkte[i]=S.p.map(v=>+v.toFixed(4));$('dPunkt').close();starte(i,D.t0+S.t*H)});
 $('punkt').onclick=()=>D&&zeigPunkt();$('bMenu').onclick=()=>$('dMenu').showModal();
 for(const d of document.querySelectorAll('dialog')){d.querySelector('.zu').onclick=()=>d.close();d.addEventListener('click',e=>{if(e.target===d)d.close()})}
 for(const[i,k]of[['gAn','gAn'],['oLinien','linien'],['oIso','iso'],['oDuese','duese'],['oGitter','gitter'],['oUtc','utc'],['oAuto','auto']]){$(i).checked=S[k];$(i).onchange=e=>{S[k]=e.target.checked;merke();linie();leer();if(k==='utc'&&D)reihe();NEU()}}
@@ -361,9 +355,10 @@ function lagebericht(){if(!D)return;const alt=(Date.now()-D.erzeugt)/H,ende=jetz
  else if(alt>=18)hinweis(`Vorhersage erstellt ${alterText(D.erzeugt)}${netzweg?', gerade kein Netz':''}.`,'Neu laden',()=>erneuere(true));
  else hinweis('')}
 function zeig(n,frisch){const ms=D&&D.id===n.id&&!frisch?D.t0+S.t*H:null;D=n;spei.clear();const r=REV[n.id];delete SK.wasser.r;LUTS.clear();
- if(frisch){const g=D.g.wind,q=S.punkte[n.id]||r.p;S.p=[Math.max(g.sued,Math.min(g.sued+(g.ny-1)*g.schritt,q[0])),Math.max(g.west,Math.min(g.west+(g.nx-1)*g.schritt,q[1]))];A={la:r.start[0],lo:r.start[1],z:0};groesse();A.z=Math.max(A.z,n.id==='kanaren'?Math.min(W/5.1,Ho/4.3):Ho/7.5);halte()}else groesse();
- $('bJetzt').textContent=jetzt()===null?'Anfang':'Jetzt';lf.setAttribute('aria-valuemax',D.n);skala();linie();reihe();setT(ms===null?jetzt()??0:(ms-D.t0)/H);$('lade').style.display='none';leer();lagebericht()}
-async function starte(id){
+ if(frisch){const g=D.g.wind,q=S.punkte[n.id]||r.p;S.p=[Math.max(g.sued,Math.min(g.sued+(g.ny-1)*g.schritt,q[0])),Math.max(g.west,Math.min(g.west+(g.nx-1)*g.schritt,q[1]))];const[a,b,c,d]=r.grenze;A=r.start?{la:r.start[0],lo:r.start[1],z:0}:{la:inv((merc(a)+merc(b))/2),lo:(c+d)/2,z:0};groesse();const ganz=A.z,voll=Math.max(W/(d-c),Ho/(merc(b)-merc(a)));A.z=Math.max(ganz,n.id==='kanaren'?Math.min(W/5.1,Ho/4.3):n.id==='w-ostsee'?Ho/7.5:r.uebersicht?ganz*1.02:Math.min(voll,ganz*1.5));if(!r.start&&A.z>ganz*1.03){A.la=S.p[0];A.lo=S.p[1]}halte()}else groesse();
+ $('bJetzt').textContent=jetzt()===null?'Anfang':'Jetzt';lf.setAttribute('aria-valuemax',D.n);skala();linie();reihe();const zz=ms??zielzeit;zielzeit=null;setT(zz===null?jetzt()??0:(zz-D.t0)/H);$('lade').style.display='none';leer();lagebericht()}
+let zielzeit=null;
+async function starte(id,ms=null){zielzeit=ms;
  spiel(false);S.revier=id;merke();const r=REV[id];$('rname').textContent=r.name;$('stand').textContent='Vorhersage wird geladen …';$('zDuese').style.display=r.duesen.length?'':'none';
  D=null;P0=null;neuK=null;hinweis('');ueberlagert(r.name+' wird geöffnet',false,false);leer();
  const p=await hol(id);if(S.revier!==id)return;
@@ -392,22 +387,21 @@ document.addEventListener('visibilitychange',wieder);addEventListener('online',w
 
 /* Revierliste mit Speicherverwaltung */
 const ladeR={};
-async function reviere(){const z=[];for(const id in REV){const p=await hol(id),a=id===S.revier,l=ladeR[id];
-  z.push(`<div class="rev"><button class="wahl" data-r="${id}" aria-current="${a}">${esc(REV[id].name)}<small>${l||(p?`Gespeichert, ${MB(umfang(p.k))}, erstellt ${alterText(Date.parse(p.k.wetter.erzeugt))}`:speicherweg?'Speichern ist auf diesem Gerät nicht möglich':'Nicht gespeichert, rund 4 MB')}</small></button>${p?(a?'':`<button class="tat" data-weg="${id}" aria-label="${esc(REV[id].name)} aus dem Speicher löschen">Löschen</button>`):`<button class="tat" data-hol="${id}" ${l?'disabled':''} aria-label="${esc(REV[id].name)} speichern">Speichern</button>`}</div>`)}
- $('reviere').innerHTML=z.join('')}
-$('revier').onclick=()=>{reviere();$('dRevier').showModal()};
+async function reviere(){let z='',gr='';for(const id in REV){const p=await hol(id),a=id===S.revier,l=ladeR[id],r=REV[id];if(r.gruppe!==gr)z+=`<h3>${gr=r.gruppe}</h3>`;
+  z+=`<div class="rev"><button class="wahl" data-r="${id}" aria-current="${a}">${esc(r.name)}<small>${l||(p?`Gespeichert, ${MB(umfang(p.k))}, erstellt ${alterText(Date.parse(p.k.wetter.erzeugt))}`:speicherweg?'Speichern ist auf diesem Gerät nicht möglich':`Nicht gespeichert, rund ${r.mb} MB`)}</small></button>${p?(a?'':`<button class="tat" data-weg="${id}" aria-label="${esc(r.name)} aus dem Speicher löschen">Löschen</button>`):`<button class="tat" data-hol="${id}" ${l?'disabled':''} aria-label="${esc(r.name)} speichern">Speichern</button>`}</div>`}
+ $('reviere').innerHTML=z}
+$('revier').onclick=async()=>{await reviere();$('dRevier').showModal();$('reviere').querySelector('[aria-current=true]')?.scrollIntoView({block:'center'})};
 $('reviere').onclick=async e=>{const b=e.target.closest('button');if(!b)return;const{r,weg:w,hol:h}=b.dataset;
  if(r){$('dRevier').close();if(r!==S.revier)starte(r)}
- else if(w){await weg0(w).catch(()=>{});reviere()}
+ else if(w){await weg0(w).catch(()=>{});await weg0('land:'+w).catch(()=>{});reviere()}
  else if(h){if(ladeR[h])return;const nur=t=>{ladeR[h]=t;const q=$('reviere').querySelector(`[data-r="${h}"] small`);if(q)q.textContent=t};b.disabled=true;nur('Wird geladen …');navigator.storage?.persist?.().catch(()=>{});
-  try{const k=await koepfe(h);await leg(h,await hole(h,k,null,(n,g)=>nur(`${komma(n/1e6,1)} von ${MB(g)} geladen`)));delete ladeR[h];reviere()}
+  try{const k=await koepfe(h);await kueste(h);await leg(h,await hole(h,k,null,(n,g)=>nur(`${komma(n/1e6,1)} von ${MB(g)} geladen`)));delete ladeR[h];reviere()}
   catch(e){console.warn(e);delete ladeR[h];await reviere();const q=$('reviere').querySelector(`[data-r="${h}"] small`);if(q)q.textContent='Nicht geladen. Prüfe die Verbindung und versuche es noch einmal.'}}};
 
 /* ---------- Anfang ---------- */
 /* Adresse #kanaren oder #p28.10_-15.40 öffnet Revier und Punkt */
 const adresse=()=>{const h=decodeURIComponent(location.hash.slice(1)),m=h.match(/^p(-?\d+(?:\.\d+)?)_(-?\d+(?:\.\d+)?)$/);if(Object.hasOwn(REV,h)){S.revier=h;return true}
- if(m){const la=+m[1],lo=+m[2],id=Object.keys(REV).find(i=>{const g=REV[i].grenze;return la>=g[0]&&la<=g[1]&&lo>=g[2]&&lo<=g[3]});if(id){S.revier=id;S.punkte[id]=[la,lo];return true}}return false};
-REV.kanaren.grenze=[26.5,30.5,-19,-12];REV['w-ostsee'].grenze=[53.5,58,9.5,15.5];
+ if(m){const la=+m[1],lo=+m[2],id=details(la,lo)[0];if(id){S.revier=id;S.punkte[id]=[la,lo];return true}}return false};
 addEventListener('hashchange',()=>adresse()&&starte(S.revier));
 if(!Object.hasOwn(REV,S.revier))S.revier='kanaren';if(!EB.some(e=>e.id===S.ebene))S.ebene='wind';if(!MO.includes(S.modus))S.modus='tag';
 adresse();S.p=REV[S.revier].p;ebenen();grenzen();modus();document.fonts?.ready.then(()=>NEU());document.fonts?.addEventListener?.('loadingdone',()=>NEU());

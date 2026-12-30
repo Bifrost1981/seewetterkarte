@@ -13,7 +13,7 @@ def neutral(name, b):
 
 def stand():
     namen = sorted(os.path.relpath(os.path.join(o, f), DOCS).replace(os.sep, "/") for o, _, fs in os.walk(DOCS) for f in fs)
-    namen = [n for n in namen if n not in AUSSEN]
+    namen = [n for n in namen if n not in AUSSEN and not n.startswith("land/")]   # Kuesten holt die App je Revier
     h = hashlib.sha256()
     for n in namen:
         h.update(n.encode() + b"\0" + neutral(n, open(os.path.join(DOCS, n), "rb").read()))
@@ -22,7 +22,16 @@ def stand():
     return h.hexdigest()[:8], namen
 
 
+def kuesten():
+    """Pruefsummen der Kuestendateien, damit gespeicherte Reviere eine neue Kueste bemerken."""
+    o = os.path.join(DOCS, "land")
+    e = [f"'{n[:-5]}':'{hashlib.sha256(open(os.path.join(o, n), 'rb').read()).hexdigest()[:8]}'" for n in sorted(os.listdir(o))]
+    return "const LAND={" + ",".join(e) + "};"
+
+
 def main():
+    p = os.path.join(DOCS, "reviere.js"); s = open(p).read()
+    open(p, "w").write(re.sub(r"const LAND=\{.*?\};", kuesten(), s))
     v, namen = stand()
     p = os.path.join(DOCS, "sw.js"); s = open(p).read()
     s = re.sub(r"const FASSUNG = '[^']*'", f"const FASSUNG = '{v}'", s)

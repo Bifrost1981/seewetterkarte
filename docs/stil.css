@@ -95,3 +95,4 @@ header,#punkt{--rand:16px}
 #app>:not(#karte,#skala){border-left:1px solid var(--linie)}
 #band{flex:1;height:auto;min-height:100px}
 }
+#reviere h3{margin-top:16px}#lPunkt .knopf{margin:0 6px 8px 0}

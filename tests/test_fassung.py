@@ -1,3 +1,4 @@
+import json
 import os
 import re
 import sys
@@ -12,3 +13,12 @@ def test_fassung_eingetragen():
     sw, app = (open(os.path.join(fassung.DOCS, n)).read() for n in ("sw.js", "app.js"))
     assert f"const FASSUNG = '{v}'" in sw and f"const FASSUNG='{v}'" in app
     assert re.findall(r"'([^']+)'", re.search(r"const DATEIEN = \[(.*?)\]", sw).group(1)) == namen
+    assert fassung.kuesten() in open(os.path.join(fassung.DOCS, "reviere.js")).read()
+
+
+def test_reviere_gleich():
+    """App und Datenseite muessen dieselben Reviere mit denselben Grenzen kennen."""
+    js = open(os.path.join(fassung.DOCS, "reviere.js")).read()
+    app = {m[1]: (m[2], m[3], json.loads(m[4])) for m in re.finditer(r"^ '([\w-]+)':\{name:\"([^\"]+)\".*?tz:'([^']+)',mb:\d+,grenze:(\[[^\]]+\])", js, re.M)}
+    soll = {r: (d["name"], d["zeitzone"], [d[k] for k in ("sued", "nord", "west", "ost")]) for r, d in json.load(open(os.path.join(fassung.DOCS, "..", "pipeline", "reviere.json"))).items()}
+    assert app == soll and all(os.path.exists(os.path.join(fassung.DOCS, "land", r + ".json")) for r in soll)
