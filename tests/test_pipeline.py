@@ -184,3 +184,39 @@ def test_vergleich_meldet_verdrehte_richtung(ergebnis, monkeypatch, verdreht):
     zeilen, schlecht = pruefen.vergleiche(f"{ergebnis}/w-ostsee", "w-ostsee")
     assert schlecht == (1 if verdreht else 0), "\n".join(zeilen)
     assert len(zeilen) == 12
+
+
+def test_buendel_und_stand(ergebnis):
+    b = json.load(open(f"{ergebnis}/kanaren.json"))
+    assert set(b) == {"wetter", "strom"} and all(os.path.exists(f"{ergebnis}/kanaren/{b[n]['datei']}") for n in b)
+    assert json.load(open(f"{ergebnis}/stand.json"))["modelle"]["ecmwf_ifs"] == "2026-12-28T06:00Z"
+
+
+def test_abnahme(ergebnis, tmp_path, monkeypatch):
+    import shutil
+    import abnahme
+    neu = str(tmp_path / "neu"); shutil.copytree(ergebnis, neu)
+    with pytest.raises(SystemExit, match="Zeitachse"):          # Testdaten reichen nur 12 h
+        abnahme.pruefe(neu)
+    monkeypatch.setattr(abnahme, "MINDESTENS", dict.fromkeys(abnahme.MINDESTENS, 1))
+    alt = str(tmp_path / "alt"); shutil.copytree(ergebnis, alt)
+    b = json.load(open(f"{alt}/kanaren.json")); alte = b["wetter"]["datei"]; b["wetter"]["datei"] = "wetter-alt.bin.gz"
+    os.rename(f"{alt}/kanaren/{alte}", f"{alt}/kanaren/wetter-alt.bin.gz"); json.dump(b, open(f"{alt}/kanaren.json", "w"))
+    abnahme.pruefe(neu, alt)
+    assert os.path.exists(f"{neu}/kanaren/wetter-alt.bin.gz")   # vorige Datei bleibt eine Runde erreichbar
+    s = json.load(open(f"{alt}/stand.json")); s["modelle"]["ecmwf_ifs"] = "2026-12-28T12:00Z"; json.dump(s, open(f"{alt}/stand.json", "w"))
+    with pytest.raises(SystemExit, match="aelter"):
+        abnahme.pruefe(neu, alt)
+
+
+def test_wann_gebaut_wird():
+    import neu
+    t = lambda h: dt.datetime(2026, 12, 30, tzinfo=UTC) + dt.timedelta(hours=h)
+    s = {"erzeugt": "2026-12-30T08:00Z", "modelle": {"ecmwf_ifs": "2026-12-30T00:00Z", "ecmwf_wam": "2026-12-30T00:00Z", "meteofrance_wave": "2026-12-30T00:00Z"}}
+    e = lambda i, w, m, j: neu.entscheide(s, {"ecmwf_ifs": i and t(i - 1), "ecmwf_wam": w and t(w - 1), "meteofrance_wave": m and t(m - 1)}, t(j))[0]
+    assert neu.entscheide(None, {}, t(0))[0]
+    assert not e(1, 1, 1, 20)            # nichts Neues
+    assert e(7, 7, 1, 9)                 # beide ECMWF-Teile neu
+    assert not e(7, 1, 1, 9)             # Welle fehlt noch
+    assert e(7, 1, 1, 15)                # zu lange gewartet
+    assert not e(None, None, 1, 20)      # Quelle weg oder Lauf unvollstaendig

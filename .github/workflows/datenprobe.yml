@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['pipeline/**', 'tests/**', 'requirements.txt', '.github/workflows/datenprobe.yml']
+    paths: ['pipeline/**', 'tests/test_pipeline.py', 'requirements.txt', '.github/workflows/datenprobe.yml']
 permissions:
   contents: write
 concurrency:
@@ -29,7 +29,7 @@ jobs:
           mkdir -p aus/daten
           { echo "# Datenprobe $(date -u +%FT%H:%MZ), Stand ${GITHUB_SHA::7}"; echo; } > aus/bericht.md
           lauf() { echo "## $1" >> aus/bericht.md; shift; "$@" > teil.txt 2>&1; s=$?; tail -c 20000 teil.txt >> aus/bericht.md; printf '\nEnde mit Status %s\n\n' $s >> aus/bericht.md; return $s; }
-          lauf Tests python -m pytest -q tests && lauf Bauen timeout 1200 python -u pipeline/bauen.py --ziel aus/daten && lauf Vergleich timeout 600 python -u pipeline/pruefen.py aus/daten
+          lauf Tests python -m pytest -q tests && lauf Bauen timeout 1200 python -u pipeline/bauen.py --ziel aus/daten && lauf Abnahme python pipeline/abnahme.py aus/daten && lauf Vergleich timeout 600 python -u pipeline/pruefen.py aus/daten
           echo "ERGEBNIS=$?" >> "$GITHUB_ENV"
           # Zugangsdaten duerfen nie in den Bericht gelangen
           python - <<'P'
@@ -40,14 +40,14 @@ jobs:
           open('aus/bericht.md', 'w').write(s)
           P
           cat aus/bericht.md >> "$GITHUB_STEP_SUMMARY"
-      - name: Ergebnis auf den Zweig daten legen (ohne Verlauf)
+      - name: Ergebnis auf den Zweig probe legen (ohne Verlauf)
         if: always()
         run: |
           cd aus
-          git init -q -b daten
+          git init -q -b probe
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
           git commit -qm "Datenprobe $(date -u +%FT%H:%MZ)"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" daten
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" probe
       - run: exit "$ERGEBNIS"

@@ -1,0 +1,61 @@
+name: Daten
+# Fragt stuendlich nach, baut aber nur bei neuen Modelllaeufen (rund vier- bis sechsmal am Tag).
+on:
+  schedule:
+    - cron: '23 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['pipeline/**', 'requirements.txt', '.github/workflows/daten.yml']
+permissions:
+  contents: write
+concurrency:
+  group: daten
+  cancel-in-progress: false
+jobs:
+  bauen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Gibt es Neues?
+        id: neu
+        run: |
+          mkdir -p bisher
+          git fetch -q --depth 1 origin daten && git archive FETCH_HEAD | tar x -C bisher || echo "noch kein Zweig daten"
+          if [ "${{ github.event_name }}" = schedule ]; then python3 pipeline/neu.py bisher/daten/stand.json >> "$GITHUB_OUTPUT"; else echo "bauen=ja" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/setup-python@v5
+        if: steps.neu.outputs.bauen == 'ja'
+        with:
+          python-version: '3.13'
+          cache: pip
+      - name: Bauen und abnehmen
+        id: bau
+        if: steps.neu.outputs.bauen == 'ja'
+        continue-on-error: true
+        env:
+          COPERNICUSMARINE_SERVICE_USERNAME: ${{ secrets.COPERNICUSMARINE_SERVICE_USERNAME }}
+          COPERNICUSMARINE_SERVICE_PASSWORD: ${{ secrets.COPERNICUSMARINE_SERVICE_PASSWORD }}
+        run: |
+          pip install -q -r requirements.txt
+          mkdir -p aus/daten
+          timeout 1200 python -u pipeline/bauen.py --ziel aus/daten
+          python pipeline/abnahme.py aus/daten bisher/daten
+      - name: Umschalten (Zweig daten, ohne Verlauf)
+        if: steps.bau.outcome == 'success'
+        run: |
+          cd aus
+          git init -q -b daten
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -qm "Daten $(date -u +%FT%H:%MZ)"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" daten
+      # Ein einzelner Ausfall der Quellen ist harmlos: die alten Daten bleiben stehen und die naechste Stunde versucht es neu.
+      # Rot wird der Lauf erst, wenn die Daten aelter als 24 Stunden sind oder der Bau nicht vom Zeitplan kam.
+      - name: Ausfall bewerten
+        if: steps.bau.outcome == 'failure'
+        run: |
+          alter=$(python3 -c "import json,datetime as d;print(int((d.datetime.now(d.timezone.utc)-d.datetime.fromisoformat(json.load(open('bisher/daten/stand.json'))['erzeugt'].replace('Z','+00:00'))).total_seconds()//3600))" 2>/dev/null || echo 999)
+          echo "::warning::Bau fehlgeschlagen, Daten sind $alter Stunden alt und bleiben stehen"
+          [ "${{ github.event_name }}" = schedule ] && [ "$alter" -lt 24 ]

@@ -115,12 +115,19 @@ def strompaket(sp, r, d, ab, stunden):
                "felder": {k: (g.rechne(roh[f"ocean_{k}_current"]) * KN, 0.05, "kn") for k in "uv"}}
 
 
+def buendel(ziel, r):
+    """Beide Beschreibungen in einer Datei: Die App sieht so nie Wetter und Strom aus verschiedenen Laeufen gemischt."""
+    teile = {n: json.load(open(os.path.join(ziel, r, n + ".json"))) for n in ("wetter", "strom")}
+    with open(os.path.join(ziel, r + ".json"), "w") as f:
+        json.dump(teile, f, ensure_ascii=False, separators=(",", ":"))
+
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--quelle", default="s3://openmeteo/data_spatial")
     p.add_argument("--ziel", default="daten")
     p.add_argument("--stunden", type=int, default=240)
-    p.add_argument("--stromstunden", type=int, default=120)
+    p.add_argument("--stromstunden", type=int, default=240)
     p.add_argument("--jetzt", help="nur fuer Tests, z. B. 2026-12-28T09:00Z")
     a = p.parse_args()
     reviere = json.load(open(os.path.join(HIER, "reviere.json")))
@@ -141,7 +148,11 @@ def main():
         if spannen(r, "strom", g["felder"]):
             raise SystemExit("Strom unplausibel")
         m = paket.schreibe(os.path.join(a.ziel, r), "strom", dict(kopf, gitter={"strom": gitter(z)}), {"strom": g})
+        buendel(a.ziel, r)
         bericht.append((r, n, m, g["meta"]["modell"], len(g["zeiten"])))
+    e = gruppen[next(iter(gruppen))]
+    with open(os.path.join(a.ziel, "stand.json"), "w") as f:
+        json.dump({"erzeugt": text(jetzt), "modelle": {x["meta"]["modell"]: x["meta"]["laeufe"][0]["lauf"] for x in e.values()}}, f)
     print("\n| Revier | Wetter | Strom | Strommodell | Stromschritte |\n| --- | --- | --- | --- | --- |")
     for r, n, m, mo, s in bericht:
         print(f"| {r} | {n / 1e6:.2f} MB | {m / 1e6:.2f} MB | {mo} | {s} |")
