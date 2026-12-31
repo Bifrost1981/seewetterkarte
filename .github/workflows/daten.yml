@@ -1,10 +1,11 @@
 name: Daten
-# Fragt stuendlich nach, baut aber nur bei neuen Modelllaeufen (rund viermal am Tag).
+# Fragt dreimal je Stunde nach (GitHub laesst viele Termine ausfallen), baut aber nur bei neuen Modelllaeufen.
+# Ueber den Zweig daten hoechstens alle 10 Stunden, weil jeder Bau das Repository wachsen laesst.
 # Verteilung: Ist bei Pages als Quelle "GitHub Actions" gewaehlt, liefert dieser Ablauf App und Daten zusammen aus.
 # Sonst liegen die Daten wie bisher auf dem Zweig daten. Der Weg ueber Pages laesst das Repository nicht wachsen.
 on:
   schedule:
-    - cron: '23 * * * *'
+    - cron: '11,31,51 * * * *'
   workflow_dispatch:
   push:
     branches: [main]
@@ -20,7 +21,7 @@ env:
 jobs:
   bauen:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
     outputs:
       verteilen: ${{ steps.weg.outputs.verteilen }}
     steps:
@@ -41,7 +42,7 @@ jobs:
           nur_app=nein
           if [ "${{ github.event_name }}" = push ] && ! git diff --name-only HEAD~1 | grep -qvE '^(docs|tests|README)'; then nur_app=ja; fi
           if [ -n "$fehlt" ]; then echo "neu: $fehlt"; echo "bauen=ja" >> "$GITHUB_OUTPUT"
-          elif [ "${{ github.event_name }}" = schedule ] || [ $nur_app = ja ]; then python3 pipeline/neu.py bisher/daten/stand.json >> "$GITHUB_OUTPUT"
+          elif [ "${{ github.event_name }}" = schedule ] || [ $nur_app = ja ]; then python3 pipeline/neu.py bisher/daten/stand.json $([ "$art" = workflow ] && echo 0 || echo 10) >> "$GITHUB_OUTPUT"
           else echo "bauen=ja" >> "$GITHUB_OUTPUT"; fi
       - uses: actions/setup-python@v5
         if: steps.neu.outputs.bauen == 'ja'
@@ -58,7 +59,7 @@ jobs:
         run: |
           pip install -q -r requirements.txt
           mkdir -p aus/daten
-          timeout 2700 python -u pipeline/bauen.py --ziel aus/daten
+          timeout 4200 python -u pipeline/bauen.py --ziel aus/daten
           python pipeline/abnahme.py aus/daten bisher/daten
       - name: Weg waehlen
         id: weg

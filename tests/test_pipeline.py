@@ -215,6 +215,8 @@ def test_wann_gebaut_wird():
     s = {"erzeugt": "2026-12-30T08:00Z", "modelle": {"ecmwf_ifs": "2026-12-30T00:00Z", "ecmwf_wam": "2026-12-30T00:00Z", "meteofrance_wave": "2026-12-30T00:00Z"}}
     e = lambda i, w, m, j: neu.entscheide(s, {"ecmwf_ifs": i and t(i - 1), "ecmwf_wam": w and t(w - 1), "meteofrance_wave": m and t(m - 1)}, t(j))[0]
     assert neu.entscheide(None, {}, t(0))[0]
+    l = dict.fromkeys(neu.MODELLE, t(6))
+    assert not neu.entscheide(s, l, t(12), 10)[0] and neu.entscheide(s, l, t(19), 10)[0]
     assert not e(1, 1, 1, 20)            # nichts Neues
     assert e(7, 7, 1, 9)                 # beide ECMWF-Teile neu
     assert not e(7, 1, 1, 9)             # Welle fehlt noch
@@ -242,6 +244,7 @@ def test_reviere_decken_nord_und_ostsee_ab():
     R = json.load(open(os.path.join(PIPE, "reviere.json")))
     detail = [d for d in R.values() if "schritt" not in d]
     see = [(54.3, 7.5), (56.5, 6.0), (55, 2.5), (57.6, 1), (60, 2.5), (59.4, 4), (57.9, 9.5), (52.8, 3.5), (51, 1.5), (59, -3), (61, 4.5), (56.8, 11.5),
-           (55.4, 11), (54.75, 13.8), (55.2, 18.5), (57, 19), (58.8, 20), (57.7, 23.5), (59.8, 25), (60.1, 19.4), (61.8, 19.5), (64.5, 23), (60, 29.5), (65.6, 24.5), (57.6, 4.6), (63.3, 20.5)]
+           (55.4, 11), (54.75, 13.8), (55.2, 18.5), (57, 19), (58.8, 20), (57.7, 23.5), (59.8, 25), (60.1, 19.4), (61.8, 19.5), (64.5, 23), (60, 29.5), (65.6, 24.5), (57.6, 4.6), (63.3, 20.5),
+           (50.2, -1), (49.5, -5), (51.3, -6.5), (53.5, -5), (56.5, -7.5), (47, -4), (44.5, -3), (43.5, -9.5), (41, -9.5), (37, -9.5), (35.95, -5.6), (33, -9), (30.2, -12), (32.6, -16.5), (30.2, -16), (38.5, -28.5)]
     for la, lo in see:
         assert any(d["sued"] <= la <= d["nord"] and d["west"] <= lo <= d["ost"] for d in detail), (la, lo)

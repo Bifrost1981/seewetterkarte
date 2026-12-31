@@ -1,6 +1,6 @@
 """Entscheidet, ob ein neuer Bau lohnt. Nur Standardbibliothek, damit die stuendliche Nachfrage Sekunden dauert.
 
-Aufruf: python pipeline/neu.py <stand.json des letzten Baus>   Ausgabe: bauen=ja|nein
+Aufruf: python pipeline/neu.py <stand.json des letzten Baus> [Mindestabstand in Stunden]   Ausgabe: bauen=ja|nein
 """
 import datetime as dt
 import json
@@ -21,10 +21,12 @@ def lies(s):
     return dt.datetime.fromisoformat(s.replace("Z", "+00:00"))
 
 
-def entscheide(stand, laeufe, jetzt):
+def entscheide(stand, laeufe, jetzt, pause=0):
     """Wind und Welle von ECMWF gehoeren zusammen: warten, bis beide da sind. Anderes loest erst nach sechs Stunden einen Bau aus."""
     if not stand:
         return True, "noch keine Daten vorhanden"
+    if jetzt - lies(stand["erzeugt"]) < dt.timedelta(hours=pause):
+        return False, f"letzter Bau vor weniger als {pause} h"
     alt = {m: lies(z) for m, z in stand["modelle"].items()}
     neuer = [m for m in MODELLE if laeufe.get(m) and (m not in alt or laeufe[m] > alt[m])]
     if {"ecmwf_ifs", "ecmwf_wam"} <= set(neuer):
@@ -45,7 +47,7 @@ def main():
             laeufe[m] = lauf(m)
         except Exception as e:
             print(f"{m}: nicht abrufbar ({type(e).__name__})", file=sys.stderr)
-    ja, grund = entscheide(stand, laeufe, dt.datetime.now(dt.timezone.utc))
+    ja, grund = entscheide(stand, laeufe, dt.datetime.now(dt.timezone.utc), float(sys.argv[2]) if len(sys.argv) > 2 else 0)
     print(grund, file=sys.stderr)
     print("bauen=" + ("ja" if ja else "nein"))
 

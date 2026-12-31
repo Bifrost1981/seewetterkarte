@@ -15,7 +15,7 @@ from shapely.geometry import Polygon, box
 
 HIER = os.path.dirname(os.path.abspath(__file__))
 RAND = 0.8
-# Toleranz m, kleinste Insel km2. Westliche Ostsee und Kanaren wie in der ersten Fassung, Uebersichten groeber.
+# Toleranz in m, kleinste Insel in km2. Westliche Ostsee und Kanaren wie in der ersten Fassung, Uebersichten groeber.
 STUFEN = {"fein": (90, 0.02), "grob": (500, 1)}
 GENAU = {"fein": (55, 0.004), "grob": (450, 0.6)}
 UEBERSICHT = {"fein": (500, 1), "grob": (1500, 6)}

@@ -96,7 +96,9 @@ def wetter(sp, reviere, ab, stunden):
 def strompaket(sp, r, d, ab, stunden):
     bis = ab + dt.timedelta(hours=stunden)
     grund = "kein Copernicus-Zugang hinterlegt"
-    if strom.zugang():
+    if not d["strom"]:
+        grund = "kein regionales Copernicus-Modell"
+    elif strom.zugang():
         try:
             z = achsen(d, d.get("stromschritt", 0.05))
             ds, zeiten, u, v = strom.verbinde([lambda p=p: strom.hole(p, d, ab, bis) for p in d["strom"]], *z)

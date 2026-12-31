@@ -12,5 +12,17 @@
   "s-nordsee": {"name": "Südliche Nordsee", "sued": 50.8, "nord": 54.2, "west": 0, "ost": 6.5, "zeitzone": "Europe/Berlin", "strom": ["NWSHELF_ANALYSISFORECAST_PHY_004_013"]},
   "w-nordsee": {"name": "Britische Ostküste und Doggerbank", "sued": 53.5, "nord": 59, "west": -3.5, "ost": 4.5, "zeitzone": "Europe/London", "strom": ["NWSHELF_ANALYSISFORECAST_PHY_004_013"]},
   "n-nordsee": {"name": "Nördliche Nordsee", "sued": 58, "nord": 61.2, "west": -3.5, "ost": 6.5, "zeitzone": "Europe/London", "strom": ["NWSHELF_ANALYSISFORECAST_PHY_004_013"]},
-  "skagerrak": {"name": "Skagerrak und Südnorwegen", "sued": 56.8, "nord": 60, "west": 4.5, "ost": 12.5, "zeitzone": "Europe/Berlin", "strom": ["BALTICSEA_ANALYSISFORECAST_PHY_003_006", "NWSHELF_ANALYSISFORECAST_PHY_004_013"]}
+  "skagerrak": {"name": "Skagerrak und Südnorwegen", "sued": 56.8, "nord": 60, "west": 4.5, "ost": 12.5, "zeitzone": "Europe/Berlin", "strom": ["BALTICSEA_ANALYSISFORECAST_PHY_003_006", "NWSHELF_ANALYSISFORECAST_PHY_004_013"]},
+  "aermelkanal": {"name": "Ärmelkanal", "sued": 48.3, "nord": 51.2, "west": -6.5, "ost": 2, "zeitzone": "Europe/London", "strom": ["NWSHELF_ANALYSISFORECAST_PHY_004_013"]},
+  "keltische-see": {"name": "Keltische See und Scilly", "sued": 48.5, "nord": 52, "west": -11.5, "ost": -4.5, "zeitzone": "Europe/London", "strom": ["NWSHELF_ANALYSISFORECAST_PHY_004_013"]},
+  "irland": {"name": "Irland und Irische See", "sued": 51, "nord": 55.8, "west": -11.5, "ost": -2.8, "zeitzone": "Europe/London", "strom": ["NWSHELF_ANALYSISFORECAST_PHY_004_013"]},
+  "schottland": {"name": "Westschottland und Hebriden", "sued": 55, "nord": 59.2, "west": -9, "ost": -3, "zeitzone": "Europe/London", "strom": ["NWSHELF_ANALYSISFORECAST_PHY_004_013"]},
+  "atlantik": {"name": "Ärmelkanal bis Kanaren gesamt", "sued": 26.5, "nord": 51.5, "west": -19, "ost": 0, "zeitzone": "Europe/Paris", "strom": ["IBI_ANALYSISFORECAST_PHY_005_001"], "schritt": 0.25, "stromschritt": 0.25},
+  "bretagne": {"name": "Bretagne und nördliche Biskaya", "sued": 46.2, "nord": 49.2, "west": -7.5, "ost": -1, "zeitzone": "Europe/Paris", "strom": ["NWSHELF_ANALYSISFORECAST_PHY_004_013"]},
+  "s-biskaya": {"name": "Südliche Biskaya", "sued": 43.2, "nord": 46.5, "west": -8.5, "ost": -1, "zeitzone": "Europe/Paris", "strom": ["IBI_ANALYSISFORECAST_PHY_005_001"]},
+  "galicien": {"name": "Galicien und Nordportugal", "sued": 39.5, "nord": 44.2, "west": -12, "ost": -7.5, "zeitzone": "Europe/Lisbon", "strom": ["IBI_ANALYSISFORECAST_PHY_005_001"]},
+  "algarve": {"name": "Lissabon, Algarve und Gibraltar", "sued": 35.5, "nord": 40, "west": -11.5, "ost": -5, "zeitzone": "Europe/Lisbon", "strom": ["IBI_ANALYSISFORECAST_PHY_005_001"]},
+  "marokko": {"name": "Gibraltar bis Kanaren", "sued": 29.8, "nord": 36.3, "west": -14, "ost": -5.8, "zeitzone": "Atlantic/Canary", "strom": ["IBI_ANALYSISFORECAST_PHY_005_001"]},
+  "madeira": {"name": "Madeira", "sued": 30, "nord": 34.2, "west": -18.8, "ost": -14, "zeitzone": "Atlantic/Madeira", "strom": ["IBI_ANALYSISFORECAST_PHY_005_001"]},
+  "azoren": {"name": "Azoren", "sued": 36, "nord": 40.6, "west": -32, "ost": -24, "zeitzone": "Atlantic/Azores", "strom": []}
 }
