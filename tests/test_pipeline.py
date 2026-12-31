@@ -248,3 +248,12 @@ def test_reviere_decken_nord_und_ostsee_ab():
            (50.2, -1), (49.5, -5), (51.3, -6.5), (53.5, -5), (56.5, -7.5), (47, -4), (44.5, -3), (43.5, -9.5), (41, -9.5), (37, -9.5), (35.95, -5.6), (33, -9), (30.2, -12), (32.6, -16.5), (30.2, -16), (38.5, -28.5)]
     for la, lo in see:
         assert any(d["sued"] <= la <= d["nord"] and d["west"] <= lo <= d["ost"] for d in detail), (la, lo)
+
+
+def test_knapp_gleich_ganz():
+    from gitter import GaussGitter, achsen, meteofrance
+    rng = np.random.default_rng(1); z = achsen(dict(sued=50, nord=52, west=-3, ost=3), 0.1)
+    for g, form in ((GaussGitter(*z), None), (meteofrance(*z), 2)):
+        n = g.bis - g.von if form is None else (len(g.lats), len(g.lons))
+        roh = rng.normal(size=n).astype(np.float32); roh[rng.random(size=n) < 0.2] = np.nan
+        assert np.array_equal(g.rechne(roh), g.rechne_knapp(g.knapp(roh)), equal_nan=True)

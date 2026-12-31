@@ -24,7 +24,22 @@ def _mische(werte, gew):
     return np.where(nah & (summe > 0), m, np.nan)
 
 
-class GaussGitter:
+class _Knapp:
+    """Behaelt vom gelesenen Ausschnitt nur die benoetigten Punkte. Beim Gauss-Gitter ist der Ausschnitt ein Band
+    rund um die Erde; ohne das reicht der Speicher fuer viele Reviere nicht."""
+
+    def _merke(self):
+        self.noetig, inv = np.unique(self.idx, return_inverse=True)
+        self.kidx = inv.reshape(self.idx.shape)
+
+    def knapp(self, roh):
+        return np.asarray(roh, np.float32).ravel()[self.noetig]
+
+    def rechne_knapp(self, k):
+        return _mische(np.asarray(k, float)[self.kidx], self.gew).reshape(self.zielform)
+
+
+class GaussGitter(_Knapp):
     """Reduziertes Gauss-Gitter O1280 (ECMWF IFS und WAM), flach gespeichert von Nord nach Sued."""
     N = 1280
     PUNKTE = 4 * N * (N + 9)
@@ -69,6 +84,7 @@ class GaussGitter:
         self.idx = np.stack(idx) - self.von
         self.gew = np.stack(gew)
         assert self.idx.min() >= 0 and self.idx.max() < self.bis - self.von
+        self._merke()
 
     def rechne(self, roh):
         return _mische(np.asarray(roh, float).ravel()[self.idx], self.gew).reshape(self.zielform)
@@ -82,7 +98,7 @@ class GaussGitter:
         return self.breite(y), lo - 360 if lo >= 180 else lo
 
 
-class RegelGitter:
+class RegelGitter(_Knapp):
     """Regelmaessiges Gitter, von Sued nach Nord. Beliebig viele fuehrende Achsen in rechne()."""
 
     def __init__(self, lat, lon, lat0, lon0, dy, dx, ny, nx):
@@ -102,6 +118,7 @@ class RegelGitter:
         iy2, ix2 = np.minimum(iy + 1, h - 1), np.minimum(ix + 1, b - 1)
         self.idx = np.stack([iy * b + ix, iy * b + ix2, iy2 * b + ix, iy2 * b + ix2])
         self.gew = np.stack([(1 - ty) * (1 - tx), (1 - ty) * tx, ty * (1 - tx), ty * tx])
+        self._merke()
 
     def rechne(self, roh):
         a = np.asarray(roh, float)

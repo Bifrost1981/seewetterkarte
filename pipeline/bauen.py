@@ -6,6 +6,7 @@ import argparse
 import datetime as dt
 import json
 import os
+import resource
 import sys
 import time
 import traceback
@@ -52,7 +53,7 @@ def richtungen(g, roh, wohin):
     u, v = richtung_zu_uv(roh)
     if wohin:
         u, v = -u, -v
-    return uv_zu_richtung(*(np.stack([g.rechne(x) for x in k]) for k in (u, v)))
+    return uv_zu_richtung(*(np.stack([g.rechne_knapp(x) for x in k]) for k in (u, v)))
 
 
 def wetter(sp, reviere, ab, stunden):
@@ -68,6 +69,8 @@ def wetter(sp, reviere, ab, stunden):
         ("temperatur", "meteofrance_sea_surface_temperature", mf, ["sea_surface_temperature"]),
     ]
     gruppen = {r: {} for r in reviere}
+    anteil = sum(len(g.noetig) for g in gauss.values()) / sum(g.bis - g.von for g in gauss.values())
+    print(f"  {len(reviere)} Reviere, {anteil:.1%} der gelesenen Gauss-Punkte werden behalten", flush=True)
     for name, modell, gitter, variablen in auftraege:
         t0 = time.time()
         plan = sp.plan(modell, ab, bis)
@@ -75,7 +78,7 @@ def wetter(sp, reviere, ab, stunden):
             raise RuntimeError(f"{modell}: keine Zeitschritte ab {text(ab)}")
         roh = sp.lies(modell, plan, variablen, gitter)
         for r, g in gitter.items():
-            f = lambda v: np.stack([g.rechne(x) for x in roh[r][v]])
+            f = lambda v: np.stack([g.rechne_knapp(x) for x in roh[r][v]])
             if name == "wind":
                 felder = {"u": (f(variablen[0]) * KN, 0.1, "kn"), "v": (f(variablen[1]) * KN, 0.1, "kn"),
                           "boeen": (f(variablen[2]) * KN, 0.1, "kn"), "druck": (f(variablen[3]) / 100 - 1000, 0.1, "hPa ueber 1000")}
@@ -114,7 +117,7 @@ def strompaket(sp, r, d, ab, stunden):
     roh = sp.lies(modell, plan, ["ocean_u_current", "ocean_v_current"], {r: g})[r]
     # Dateiwerte in m/s; pruefen.py gleicht das mit der Punktabfrage ab.
     return z, {"zeiten": [text(t) for _, t in plan], "meta": {"modell": modell, "laeufe": laeufe(plan), "ersatz": grund},
-               "felder": {k: (g.rechne(roh[f"ocean_{k}_current"]) * KN, 0.05, "kn") for k in "uv"}}
+               "felder": {k: (np.stack([g.rechne_knapp(x) for x in roh[f"ocean_{k}_current"]]) * KN, 0.05, "kn") for k in "uv"}}
 
 
 def buendel(ziel, r):
@@ -154,7 +157,7 @@ def main():
             raise SystemExit("Strom unplausibel")
         m = paket.schreibe(os.path.join(a.ziel, r), "strom", dict(kopf, gitter={"strom": gitter(z)}), {"strom": g})
         buendel(a.ziel, r)
-        print(f"  {r} fertig nach {time.time() - t0:.0f} s", flush=True)
+        print(f"  {r} fertig nach {time.time() - t0:.0f} s, Speicher hoechstens {resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1e6:.1f} GB", flush=True)
         bericht.append((r, n, m, g["meta"]["modell"], len(g["zeiten"])))
     e = gruppen[next(iter(gruppen))]
     with open(os.path.join(a.ziel, "stand.json"), "w") as f:

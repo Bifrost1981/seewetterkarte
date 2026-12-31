@@ -29,7 +29,7 @@ jobs:
           mkdir -p aus/daten
           { echo "# Datenprobe $(date -u +%FT%H:%MZ), Stand ${GITHUB_SHA::7}"; echo; } > aus/bericht.md
           lauf() { echo "## $1" >> aus/bericht.md; shift; "$@" > teil.txt 2>&1; s=$?; tail -c 20000 teil.txt >> aus/bericht.md; printf '\nEnde mit Status %s\n\n' $s >> aus/bericht.md; return $s; }
-          lauf Tests python -m pytest -q tests && lauf Bauen timeout 2400 python -u pipeline/bauen.py --ziel aus/daten && lauf Abnahme python pipeline/abnahme.py aus/daten && lauf Vergleich timeout 2400 python -u pipeline/pruefen.py aus/daten
+          lauf Tests python -m pytest -q tests/test_pipeline.py && lauf Bauen timeout 2400 python -u pipeline/bauen.py --ziel aus/daten && lauf Abnahme python pipeline/abnahme.py aus/daten && lauf Vergleich timeout 2400 python -u pipeline/pruefen.py aus/daten
           echo "ERGEBNIS=$?" >> "$GITHUB_ENV"
           # Zugangsdaten duerfen nie in den Bericht gelangen
           python - <<'P'

@@ -88,7 +88,7 @@ class Speicher:
         return p
 
     def lies(self, modell, plan, variablen, gitter):
-        """gitter: {revier: Gitter}. Ergebnis {revier: {variable: roh[zeit, ...]}} im Ausschnitt des Modells."""
+        """gitter: {revier: Gitter}. Ergebnis {revier: {variable: [zeit, benoetigte Punkte]}}, siehe Gitter.rechne_knapp."""
         def eine(auftrag):
             lauf, z = auftrag
             pfad = f"{self.laufpfad(modell, lauf)}/{z:%Y-%m-%dT%H%M}.om"
@@ -102,7 +102,7 @@ class Speicher:
                             for r, g in gitter.items():
                                 if tuple(kind.shape) != tuple(g.form):
                                     raise ValueError(f"{modell}/{v}: Gitter {kind.shape} statt {g.form}")
-                                aus[r, v] = np.asarray(kind.read_array(g.schnitt), np.float32)
+                                aus[r, v] = g.knapp(kind.read_array(g.schnitt))
                         return aus
                 except ValueError:
                     raise
