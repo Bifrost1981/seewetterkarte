@@ -1,6 +1,6 @@
 /* Seewetter-Karte: hält die App selbst offline bereit. Vorhersagen verwaltet app.js in derselben Datenbank.
    IndexedDB statt Cache-Speicher, weil Seewetter und EuroHelm unter derselben Adresse fremde Caches löschen. */
-const FASSUNG = '0f98863a';  // wird von werkzeug/fassung.py gesetzt
+const FASSUNG = '6f8fd7d9';  // wird von werkzeug/fassung.py gesetzt
 const DATEIEN = ['app.js', 'fonts/barlow-500.woff2', 'fonts/barlow-600.woff2', 'fonts/barlow-700.woff2', 'fonts/barlow-ext-500.woff2', 'fonts/barlow-ext-600.woff2', 'fonts/barlow-ext-700.woff2', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'icon.svg', 'index.html', 'manifest.webmanifest', 'reviere.js', 'stil.css'];   // ebenso
 const basis = new URL('./', self.location).href;
 

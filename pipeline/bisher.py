@@ -1,4 +1,4 @@
-"""Holt die zuletzt verteilten Pakete: zuerst von der Seite selbst (GitHub Pages), sonst nichts. Nur Standardbibliothek.
+"""Holt die zuletzt verteilten Pakete: zuerst von der Seite selbst (GitHub Pages); der Ablauf faellt sonst auf den alten Zweig daten zurueck. Nur Standardbibliothek.
 
 Aufruf: python pipeline/bisher.py <Adresse der Seite> <Zielordner>
 """

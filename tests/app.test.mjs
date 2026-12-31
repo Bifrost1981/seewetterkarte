@@ -5,10 +5,9 @@ import http from 'http'; import fs from 'fs'; import path from 'path';
 const { chromium } = createRequire(process.env.PLAYWRIGHT_ORDNER || import.meta.url)('playwright');
 const DOCS = new URL('../docs/', import.meta.url).pathname, DATEN = process.argv[2], BILD = process.argv[3];
 const typ = { html: 'text/html; charset=utf-8', js: 'text/javascript', css: 'text/css', json: 'application/json', svg: 'image/svg+xml', png: 'image/png', woff2: 'font/woff2', webmanifest: 'application/manifest+json' };
-let serverAn = true, aufSeite = false, seiteFragt = 0;
+let serverAn = true;
 const srv = http.createServer((q, a) => {
   if (!serverAn) return q.socket.destroy();
-  if (q.url.includes('/daten/')) { seiteFragt++; const f = path.join(DATEN, q.url.split('/daten/')[1].split('?')[0]); if (!aufSeite || !fs.existsSync(f)) { a.writeHead(404); return a.end(); } a.writeHead(200, { 'content-type': f.endsWith('.gz') ? 'application/gzip' : typ.json }); return a.end(fs.readFileSync(f)); }
   const n = q.url.split('?')[0].replace(/^\/seewetterkarte\//, '') || 'index.html', p = path.join(DOCS, n);
   if (!p.startsWith(DOCS) || !fs.existsSync(p) || fs.statSync(p).isDirectory()) { a.writeHead(404); return a.end(); }
   a.writeHead(200, { 'content-type': typ[p.split('.').pop()] || 'application/octet-stream' }); a.end(fs.readFileSync(p));
@@ -23,8 +22,8 @@ async function auf({ zeit = erzeugt + 36e5, speicher, hash = '', w = 390, h = 78
   const neu = !ctx; ctx ??= await br.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2, hasTouch: true, reducedMotion: reduziert ? 'reduce' : 'no-preference', timezoneId: 'Europe/Berlin', locale: 'de-DE' });
   if (neu) {
     ctx.netz = netz; ctx.anfragen = []; ctx.aendere = null;
-    await ctx.route('https://raw.githubusercontent.com/**', r => {
-      const p = r.request().url().split('/daten/daten/')[1]; ctx.anfragen.push(p);
+    await ctx.route('**/seewetterkarte/daten/**', r => {
+      const p = r.request().url().split('/daten/')[1].split('?')[0]; ctx.anfragen.push(p);
       if (ctx.netz === 'aus') return r.abort();
       const f = path.join(DATEN, p); if (!fs.existsSync(f)) return r.fulfill({ status: 404, headers: { 'access-control-allow-origin': '*' } });
       let b = fs.readFileSync(f);
@@ -89,7 +88,7 @@ let o = await auf({ ctx: c, zeit: erzeugt + 5 * 36e5 }); await bereit(o, 'kanare
 ok(await o.evaluate(() => !!window.swk?.D), 'Flugmodus: gespeichertes Revier öffnet'); ok(JSON.stringify(await o.evaluate(() => swk.S.p)) === JSON.stringify(pt.map(v => +v.toFixed(4))), 'Punkt bleibt gemerkt');
 for (const e of ['welle', 'strom', 'wasser']) await o.click(`#ebenen [data-e=${e}]`); ok(!o.fehler.length, 'Flugmodus ohne Fehler', o.fehler.join('; '));
 ok(await o.evaluate(() => document.fonts.ready.then(() => document.fonts.check('600 16px "Barlow Semi Condensed"'))), 'Schrift offline');
-await o.click('#revier'); await o.waitForTimeout(300); await bild(o, 'reviere'); ok((await o.locator('.rev').count()) === 14 && /Gespeichert/.test(await txt(o, '#reviere')) && /Nicht gespeichert, rund 2 MB|Nicht gespeichert, rund 3 MB/.test(await txt(o, '#reviere')), 'Revierliste nennt Speicherstand');
+await o.click('#revier'); await o.waitForTimeout(300); await bild(o, 'reviere'); ok((await o.locator('.rev').count()) === Object.keys(JSON.parse(fs.readFileSync(new URL('../pipeline/reviere.json', import.meta.url)))).length && (await o.locator('.rev .wahl').first().getAttribute('data-r')) === 'kanaren' && /Gespeichert/.test(await txt(o, '#reviere')) && /Nicht gespeichert, rund 2 MB|Nicht gespeichert, rund 3 MB/.test(await txt(o, '#reviere')), 'Revierliste nennt Speicherstand');
 await o.click('[data-r="w-ostsee"]'); await o.waitForSelector('#bNochmal:not([hidden])'); await bild(o, 'kein-netz'); ok(/noch nicht gespeichert|nicht geladen/.test(await txt(o, '#ladetext')), 'nicht gespeichert + kein Netz: klarer Zustand', await txt(o, '#ladetext')); await o.close();
 
 /* 5 Veraltet und abgelaufen */
@@ -129,7 +128,5 @@ for (const id of ids) { o = await auf({ hash: '#' + id }); await bereit(o, id); 
   ok(m.every(v => v === v) && !o.fehler.length, `${id}: Startpunkt hat alle Werte`, m.join(' ') + o.fehler.join('; '));
   if (id === 'ostsee') { const z = await o.evaluate(() => swk.S.t); await o.click('[data-detail]'); await bereit(o, 'z-ostsee'); ok(await o.evaluate(() => Math.abs(swk.S.p[0] - 57.2) < .01), 'Übersicht führt ins Detailrevier zum selben Punkt', String(z)); }
   await o.context().close(); }
-/* 11 Daten liegen neben der App (Pages): dann wird nur dort gefragt */
-aufSeite = true; o = await auf({ hash: '#deutsche-bucht' }); await bereit(o, 'deutsche-bucht'); ok(o.context().anfragen.length === 0, 'Daten von der eigenen Adresse'); await o.context().close();
 await br.close(); srv.close(); fs.rmSync(`${DATEN}/kanaren/${nd}`);
 console.log(`\n${n - schlecht} von ${n} bestanden`); process.exit(schlecht ? 1 : 0);

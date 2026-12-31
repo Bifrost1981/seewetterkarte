@@ -1,7 +1,7 @@
 'use strict';
 {
 /* Wird von werkzeug/fassung.py gesetzt */
-const FASSUNG='0f98863a';
+const FASSUNG='6f8fd7d9';
 const $=i=>document.getElementById(i),KN=1,H=36e5,PI=Math.PI;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const komma=(v,n=0)=>v.toFixed(n).replace('.',',');
@@ -43,14 +43,14 @@ const S={revier:'kanaren',ebene:'wind',modus:'tag',t:0,utc:false,auto:true,punkt
 try{Object.assign(S,JSON.parse(localStorage.getItem('swk:einstellungen')||'{}'),{t:0})}catch(e){}
 const merke=()=>{try{const{t,p,...r}=S;localStorage.setItem('swk:einstellungen',JSON.stringify(r))}catch(e){}};
 const REV=REVIERE;for(const r of Object.values(REV)){r.duesen??=[];const[a,b,c,d]=r.grenze;r.orte??=ORTE.filter(([,la,lo])=>la>a-.6&&la<b+.6&&lo>c-1&&lo<d+1)}
-const ZONE={'Europe/Berlin':'Mitteleuropa','Europe/London':'Großbritannien','Europe/Helsinki':'Finnland und Baltikum','Atlantic/Canary':'Kanaren'};
+const ZONE={'Europe/Berlin':'Mitteleuropa','Europe/London':'Großbritannien und Irland','Europe/Paris':'Mitteleuropa','Europe/Lisbon':'Portugal','Atlantic/Madeira':'Madeira','Atlantic/Azores':'Azoren','Europe/Helsinki':'Finnland und Baltikum','Atlantic/Canary':'Kanaren'};
 /* Detailreviere, in denen ein Punkt liegt; zuerst das, in dem er am weitesten vom Rand entfernt ist */
 const details=(la,lo)=>Object.keys(REV).filter(i=>!REV[i].uebersicht).map(i=>{const[a,b,c,d]=REV[i].grenze,k=Math.cos(la*PI/180);return[i,Math.min(la-a,b-la,(lo-c)*k,(d-lo)*k)]}).filter(q=>q[1]>=0).sort((x,y)=>y[1]-x[1]).map(q=>q[0]);
 
 /* ---------- Speicher ---------- */
 /* Eigene Datenbank statt Cache-Speicher: Seewetter und EuroHelm liegen unter derselben Adresse und räumen bei ihren Aktualisierungen fremde Caches ab. */
-/* Zuerst neben der App (GitHub Pages), sonst vom Zweig daten */
-const QUELLEN=['daten/','https://raw.githubusercontent.com/Bifrost1981/seewetterkarte/daten/daten/'];
+/* Die Daten liegen neben der App; der Ablauf „Daten“ liefert beides zusammen aus */
+const QUELLE='daten/';
 let dbv=null;const db=()=>dbv??=new Promise((ok,nein)=>{const r=indexedDB.open('seewetterkarte',1);r.onupgradeneeded=()=>{for(const n of['huelle','daten'])if(!r.result.objectStoreNames.contains(n))r.result.createObjectStore(n)};r.onsuccess=()=>{r.result.onversionchange=()=>{r.result.close();dbv=null};ok(r.result)};r.onerror=()=>nein(r.error);r.onblocked=()=>nein(Error('Datenbank gesperrt'))}).catch(e=>{dbv=null;throw e});
 const dbTu=async(art,f)=>{const d=await db();return new Promise((ok,nein)=>{const t=d.transaction('daten',art),q=f(t.objectStore('daten'));t.oncomplete=()=>ok(q?.result);t.onerror=t.onabort=()=>nein(t.error||Error('Speichern abgebrochen'))})};
 const hol=id=>dbTu('readonly',s=>s.get(id)).catch(()=>null),leg=(id,v)=>dbTu('readwrite',s=>s.put(v,id)),weg0=id=>dbTu('readwrite',s=>s.delete(id));
@@ -59,13 +59,13 @@ const hol=id=>dbTu('readonly',s=>s.get(id)).catch(()=>null),leg=(id,v)=>dbTu('re
 const TEILE=['wetter','strom'],umfang=k=>TEILE.reduce((s,n)=>s+k[n].gepackt,0),MB=n=>komma(n/1e6,1)+' MB';
 /* Netz mit Frist: hängende Verbindungen im Hafen-WLAN sollen nicht ewig blockieren */
 async function netz(url,frist,o={}){const a=new AbortController();let u=setTimeout(()=>a.abort(),frist);const r=await fetch(url,{...o,signal:a.signal});if(!r.ok)throw Error('HTTP '+r.status);return{r,weiter:()=>{clearTimeout(u);u=setTimeout(()=>a.abort(),frist)},fertig:()=>clearTimeout(u)}}
-async function koepfe(id){let f;for(const q of QUELLEN)try{const n=await netz(q+id+'.json',15000,{cache:'no-cache'});try{const k=await n.r.json();for(const t of TEILE)if(k[t]?.format!==1||!/^[a-z]+-[0-9a-f]{10}\.bin\.gz$/.test(k[t].datei))throw Error('unbekanntes Format');k.quelle=q;return k}finally{n.fertig()}}catch(e){f=e}throw f}
+async function koepfe(id){const n=await netz(QUELLE+id+'.json',15000,{cache:'no-cache'});try{const k=await n.r.json();for(const t of TEILE)if(k[t]?.format!==1||!/^[a-z]+-[0-9a-f]{10}\.bin\.gz$/.test(k[t].datei))throw Error('unbekanntes Format');return k}finally{n.fertig()}}
 const gleich=(a,b)=>!!a&&!!b&&TEILE.every(n=>a[n].datei===b[n].datei);
 /* Lädt beide Teile, prüft Länge und Prüfsumme und liefert erst dann. Unveränderte Teile kommen aus dem Speicher. */
 async function hole(id,k,alt,fort){
  const teile={},ganz=umfang(k);let da=0;
  for(const t of TEILE){const e=k[t];if(alt&&alt.k[t].datei===e.datei){teile[t]=alt.teile[t];da+=e.gepackt;continue}
-  const n=await netz(k.quelle+id+'/'+e.datei,30000),L=n.r.body.getReader(),st=[];let m=0;
+  const n=await netz(QUELLE+id+'/'+e.datei,30000),L=n.r.body.getReader(),st=[];let m=0;
   try{for(;;){const{done,value}=await L.read();if(done)break;n.weiter();st.push(value);m+=value.length;fort(da+Math.min(m,e.gepackt),ganz)}}finally{n.fertig()}
   if(m!==e.gepackt)throw Error('unvollständig');
   const b=await new Blob(st).arrayBuffer();
@@ -330,7 +330,7 @@ function ebenen(){$('ebenen').innerHTML=EB.map(e=>`<button data-e="${e.id}" aria
 $('ebenen').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.ebene=b.dataset.e;for(const x of $('ebenen').children)x.setAttribute('aria-pressed',x===b);b.scrollIntoView({inline:'center',block:'nearest',behavior:'smooth'});merke();skala();linie();leer();NEU()};
 const MODELL={ecmwf_ifs:'ECMWF IFS, 9 km',ecmwf_wam:'ECMWF WAM, 9 km',meteofrance_wave:'Météo-France, 8 km',meteofrance_sea_surface_temperature:'Météo-France, 8 km'};
 const kopfzeile=()=>{const g=D.g[{boeen:'wind',steil:'welle',wasser:'temperatur'}[S.ebene]||S.ebene],m=MODELL[g.modell]||(g.modell==='meteofrance_currents'?'Météo-France SMOC, 8 km':g.modell.includes('ibi')?'Copernicus IBI, 3 km':g.modell.includes('bal')?(g.ergaenzt.length?'Copernicus Baltic und NWS':'Copernicus Baltic, 2 km'):g.modell.includes('nws')?'Copernicus NWS, 1,5 km':g.modell),z=g.laeufe&&Date.parse(g.laeufe[0].lauf);
- $('stand').textContent=S.ebene==='steil'?'Aus ECMWF WAM und Copernicus':m+(z?`, Lauf ${tag(z)}, ${uhr(z)}`:`, geladen ${tag(D.erzeugt)}, ${uhr(D.erzeugt)}`)};
+ $('stand').textContent=S.ebene==='steil'?'Aus ECMWF WAM und Copernicus':m+(z?`, Lauf ${tag(z)}, ${uhr(z)}`:`, geladen ${dt({day:'numeric',month:'numeric'},D.erzeugt)}, ${uhr(D.erzeugt)}`)};
 const linie=()=>{if(D)kopfzeile();if(S.ebene==='steil')return;const p=strich()||kamm();$('linien').textContent={wind:'Linien: Wind',strom:'Linien: Strom',welle:'Wellenkämme',duenung:'Dünungskämme'}[p]||''};
 const MO=['tag','daemmer','nacht'];
 function modus(){document.documentElement.dataset.modus=S.modus;fz();if(D){skala();leer();NEU()}}
@@ -387,10 +387,12 @@ document.addEventListener('visibilitychange',wieder);addEventListener('online',w
 
 /* Revierliste mit Speicherverwaltung */
 const ladeR={};
-async function reviere(){let z='',gr='';for(const id in REV){const p=await hol(id),a=id===S.revier,l=ladeR[id],r=REV[id];if(r.gruppe!==gr)z+=`<h3>${gr=r.gruppe}</h3>`;
+async function reviere(){let z='',gr='';const da={};for(const id in REV)da[id]=await hol(id);
+ const oben=Object.keys(REV).filter(i=>da[i]||i===S.revier); /* Gespeicherte zuerst, dann nach Seegebiet */
+ for(const id of[...oben,...Object.keys(REV).filter(i=>!oben.includes(i))]){const p=da[id],a=id===S.revier,l=ladeR[id],r=REV[id],g=oben.includes(id)?'Auf diesem Gerät':r.gruppe;if(g!==gr)z+=`<h3>${gr=g}</h3>`;
   z+=`<div class="rev"><button class="wahl" data-r="${id}" aria-current="${a}">${esc(r.name)}<small>${l||(p?`Gespeichert, ${MB(umfang(p.k))}, erstellt ${alterText(Date.parse(p.k.wetter.erzeugt))}`:speicherweg?'Speichern ist auf diesem Gerät nicht möglich':`Nicht gespeichert, rund ${r.mb} MB`)}</small></button>${p?(a?'':`<button class="tat" data-weg="${id}" aria-label="${esc(r.name)} aus dem Speicher löschen">Löschen</button>`):`<button class="tat" data-hol="${id}" ${l?'disabled':''} aria-label="${esc(r.name)} speichern">Speichern</button>`}</div>`}
  $('reviere').innerHTML=z}
-$('revier').onclick=async()=>{await reviere();$('dRevier').showModal();$('reviere').querySelector('[aria-current=true]')?.scrollIntoView({block:'center'})};
+$('revier').onclick=async()=>{await reviere();$('dRevier').showModal();$('dRevier').scrollTop=0};
 $('reviere').onclick=async e=>{const b=e.target.closest('button');if(!b)return;const{r,weg:w,hol:h}=b.dataset;
  if(r){$('dRevier').close();if(r!==S.revier)starte(r)}
  else if(w){await weg0(w).catch(()=>{});await weg0('land:'+w).catch(()=>{});reviere()}

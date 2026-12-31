@@ -1,6 +1,6 @@
 # Seewetter-Karte
 
-Bewegte Karte mit Wind, Böen, Seegang, Strömung und Wassertemperatur für Segelreviere (ganze Nord- und Ostsee in 13 Karten, Kanaren), mit Zeitband über 10 Tage und Betrieb ohne Netz. Nicht zur Navigation, kein Ersatz für amtliche Seewetterberichte.
+Bewegte Karte mit Wind, Böen, Seegang, Strömung und Wassertemperatur für Segelreviere (Nord- und Ostsee, Britische Inseln, Atlantikküste bis zu den Kanaren, Madeira, Azoren), mit Zeitband über 10 Tage und Betrieb ohne Netz. Nicht zur Navigation, kein Ersatz für amtliche Seewetterberichte.
 
 App: https://bifrost1981.github.io/seewetterkarte/ (GitHub Pages: Quelle „GitHub Actions“; der Ablauf „Daten“ liefert App und Daten aus)
 
@@ -11,7 +11,7 @@ App: https://bifrost1981.github.io/seewetterkarte/ (GitHub Pages: Quelle „GitH
 - Tests: `python -m pytest -q tests` und `node tests/app.test.mjs <Ordner daten> [Bilderordner]` (Playwright)
 
 Abläufe unter Actions:
-- **Daten** fragt stündlich nach neuen Modellläufen und baut nur dann. Ist bei Pages „GitHub Actions“ gewählt, liefert er App und Daten zusammen aus. Sonst landen die Daten auf dem Zweig `daten`, ohne Verlauf; dabei wächst das Repository. Fällt eine Quelle aus, bleiben die alten Daten stehen; rot wird der Lauf erst, wenn sie älter als 24 Stunden sind.
+- **Daten** fragt mehrmals je Stunde nach neuen Modellläufen und baut nur dann. App und Daten liefert er zusammen über GitHub Pages aus (Quelle dort: „GitHub Actions“). Fällt eine Quelle aus, bleiben die alten Daten stehen; rot wird der Lauf erst, wenn sie älter als 24 Stunden sind.
 - **Datenprobe** prüft Änderungen am Programm, Bericht auf dem Zweig `probe`.
 - **Kueste** baut die Küste neu, wenn sich `kueste/` ändert.
 

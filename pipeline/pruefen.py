@@ -36,7 +36,7 @@ def drehung(a, b):
 
 
 def copernicus(r, kopf, w):
-    """Paket gegen die Originalwerte: zufaellige Wasserpunkte des Copernicus-Gitters, jede dritte Stunde."""
+    """Paket gegen die Originalwerte (Uebersichten gegen deren Flaechenmittel): zufaellige Wasserpunkte des Copernicus-Gitters, jede dritte Stunde."""
     import copernicusmarine as cm
     e, g = kopf["gruppen"]["strom"], kopf["gitter"]["strom"]
     z = [np.datetime64(t[:-1]) for t in e["zeiten"]]
@@ -55,6 +55,11 @@ def copernicus(r, kopf, w):
     t = [z.index(np.datetime64(x, "m")) for x in ds["time"].values]
     u, v = w["u"][t][:, j, i], w["v"][t][:, j, i]
     uo, vo = U[:, iy, ix], V[:, iy, ix]
+    if g["schritt"] > 0.1:                  # Uebersicht: Das Paket enthaelt Flaechenmittel, also mit dem Mittel derselben Flaeche vergleichen
+        la, lo, s = ds["latitude"].values, ds["longitude"].values, g["schritt"]
+        for n, (a, b) in enumerate(zip(j, i)):
+            y, x = np.abs(la - g["sued"] - a * s) < s / 2, np.abs(lo - g["west"] - b * s) < s / 2
+            uo[:, n], vo[:, n] = (np.nanmean(q[:, y][:, :, x], axis=(1, 2)) for q in (U, V))
     tempo = np.hypot(uo, vo)
     ri = np.where(tempo >= 0.3, drehung(uv_zu_richtung(u, v), uv_zu_richtung(uo, vo)), np.nan)
     aus, schlecht = [], 0
