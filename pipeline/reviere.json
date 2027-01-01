@@ -28,7 +28,7 @@
   "w-mittelmeer": {"name": "Westliches Mittelmeer gesamt", "sued": 35, "nord": 44.5, "west": -6, "ost": 16.5, "zeitzone": "Europe/Berlin", "strom": ["MEDSEA_ANALYSISFORECAST_PHY_006_013"], "schritt": 0.25, "stromschritt": 0.25},
   "alboran": {"name": "Alborán-Meer und Costa Blanca", "sued": 35, "nord": 39, "west": -5.8, "ost": 1, "zeitzone": "Europe/Berlin", "strom": ["MEDSEA_ANALYSISFORECAST_PHY_006_013"]},
   "balearen": {"name": "Balearen und Katalonien", "sued": 38, "nord": 42.6, "west": -0.6, "ost": 5, "zeitzone": "Europe/Berlin", "strom": ["MEDSEA_ANALYSISFORECAST_PHY_006_013"]},
-  "loewengolf": {"name": "Golf von Lion und Ligurien", "sued": 41.6, "nord": 44.5, "west": 2.9, "ost": 10.2, "zeitzone": "Europe/Berlin", "strom": ["MEDSEA_ANALYSISFORECAST_PHY_006_013"]},
+  "loewengolf": {"name": "Golf von Lion und Ligurien", "sued": 41.6, "nord": 44.5, "west": 2.9, "ost": 10.5, "zeitzone": "Europe/Berlin", "strom": ["MEDSEA_ANALYSISFORECAST_PHY_006_013"]},
   "algerien": {"name": "Sardisches Meer und Algerien", "sued": 36.4, "nord": 39.6, "west": 0, "ost": 9, "zeitzone": "Europe/Berlin", "strom": ["MEDSEA_ANALYSISFORECAST_PHY_006_013"]},
   "sardinien": {"name": "Korsika und Sardinien", "sued": 38.3, "nord": 43.2, "west": 6.8, "ost": 11, "zeitzone": "Europe/Berlin", "strom": ["MEDSEA_ANALYSISFORECAST_PHY_006_013"]},
   "tyrrhenis": {"name": "Tyrrhenisches Meer", "sued": 37.8, "nord": 43, "west": 10, "ost": 16.4, "zeitzone": "Europe/Berlin", "strom": ["MEDSEA_ANALYSISFORECAST_PHY_006_013"]},
