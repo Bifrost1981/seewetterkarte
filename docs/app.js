@@ -1,7 +1,7 @@
 'use strict';
 {
 /* Wird von werkzeug/fassung.py gesetzt */
-const FASSUNG='6f8fd7d9';
+const FASSUNG='9b8f47cc';
 const $=i=>document.getElementById(i),KN=1,H=36e5,PI=Math.PI;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const komma=(v,n=0)=>v.toFixed(n).replace('.',',');
@@ -43,7 +43,7 @@ const S={revier:'kanaren',ebene:'wind',modus:'tag',t:0,utc:false,auto:true,punkt
 try{Object.assign(S,JSON.parse(localStorage.getItem('swk:einstellungen')||'{}'),{t:0})}catch(e){}
 const merke=()=>{try{const{t,p,...r}=S;localStorage.setItem('swk:einstellungen',JSON.stringify(r))}catch(e){}};
 const REV=REVIERE;for(const r of Object.values(REV)){r.duesen??=[];const[a,b,c,d]=r.grenze;r.orte??=ORTE.filter(([,la,lo])=>la>a-.6&&la<b+.6&&lo>c-1&&lo<d+1)}
-const ZONE={'Europe/Berlin':'Mitteleuropa','Europe/London':'Großbritannien und Irland','Europe/Paris':'Mitteleuropa','Europe/Lisbon':'Portugal','Atlantic/Madeira':'Madeira','Atlantic/Azores':'Azoren','Europe/Helsinki':'Finnland und Baltikum','Atlantic/Canary':'Kanaren'};
+const ZONE={'Europe/Berlin':'Mitteleuropa','Europe/London':'Großbritannien und Irland','Europe/Paris':'Mitteleuropa','Europe/Lisbon':'Portugal','Europe/Athens':'Griechenland','Europe/Istanbul':'Türkei','Asia/Nicosia':'Zypern','Atlantic/Madeira':'Madeira','Atlantic/Azores':'Azoren','Europe/Helsinki':'Finnland und Baltikum','Atlantic/Canary':'Kanaren'};
 /* Detailreviere, in denen ein Punkt liegt; zuerst das, in dem er am weitesten vom Rand entfernt ist */
 const details=(la,lo)=>Object.keys(REV).filter(i=>!REV[i].uebersicht).map(i=>{const[a,b,c,d]=REV[i].grenze,k=Math.cos(la*PI/180);return[i,Math.min(la-a,b-la,(lo-c)*k,(d-lo)*k)]}).filter(q=>q[1]>=0).sort((x,y)=>y[1]-x[1]).map(q=>q[0]);
 
@@ -329,7 +329,7 @@ const ro=new ResizeObserver(groesse);ro.observe(K);
 function ebenen(){$('ebenen').innerHTML=EB.map(e=>`<button data-e="${e.id}" aria-pressed="${e.id===S.ebene}">${e.n}</button>`).join('')}
 $('ebenen').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.ebene=b.dataset.e;for(const x of $('ebenen').children)x.setAttribute('aria-pressed',x===b);b.scrollIntoView({inline:'center',block:'nearest',behavior:'smooth'});merke();skala();linie();leer();NEU()};
 const MODELL={ecmwf_ifs:'ECMWF IFS, 9 km',ecmwf_wam:'ECMWF WAM, 9 km',meteofrance_wave:'Météo-France, 8 km',meteofrance_sea_surface_temperature:'Météo-France, 8 km'};
-const kopfzeile=()=>{const g=D.g[{boeen:'wind',steil:'welle',wasser:'temperatur'}[S.ebene]||S.ebene],m=MODELL[g.modell]||(g.modell==='meteofrance_currents'?'Météo-France SMOC, 8 km':g.modell.includes('ibi')?'Copernicus IBI, 3 km':g.modell.includes('bal')?(g.ergaenzt.length?'Copernicus Baltic und NWS':'Copernicus Baltic, 2 km'):g.modell.includes('nws')?'Copernicus NWS, 1,5 km':g.modell),z=g.laeufe&&Date.parse(g.laeufe[0].lauf);
+const kopfzeile=()=>{const g=D.g[{boeen:'wind',steil:'welle',wasser:'temperatur'}[S.ebene]||S.ebene],m=MODELL[g.modell]||(g.modell==='meteofrance_currents'?'Météo-France SMOC, 8 km':g.modell.includes('ibi')?'Copernicus IBI, 3 km':g.modell.includes('bal')?(g.ergaenzt.length?'Copernicus Baltic und NWS':'Copernicus Baltic, 2 km'):g.modell.includes('_med_')?'Copernicus Mittelmeer, 4 km':g.modell.includes('nws')?'Copernicus NWS, 1,5 km':g.modell),z=g.laeufe&&Date.parse(g.laeufe[0].lauf);
  $('stand').textContent=S.ebene==='steil'?'Aus ECMWF WAM und Copernicus':m+(z?`, Lauf ${tag(z)}, ${uhr(z)}`:`, geladen ${dt({day:'numeric',month:'numeric'},D.erzeugt)}, ${uhr(D.erzeugt)}`)};
 const linie=()=>{if(D)kopfzeile();if(S.ebene==='steil')return;const p=strich()||kamm();$('linien').textContent={wind:'Linien: Wind',strom:'Linien: Strom',welle:'Wellenkämme',duenung:'Dünungskämme'}[p]||''};
 const MO=['tag','daemmer','nacht'];

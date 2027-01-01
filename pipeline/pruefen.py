@@ -29,6 +29,10 @@ def hole(url, **q):
             if e.code != 429 or versuch == 3:
                 raise RuntimeError(f"HTTP {e.code}: {e.read()[:300]!r}")
             time.sleep(65)
+        except (urllib.error.URLError, TimeoutError, ConnectionError):      # abgerissene Verbindung
+            if versuch == 3:
+                raise
+            time.sleep(15)
 
 
 def drehung(a, b):

@@ -1,6 +1,6 @@
 # Seewetter-Karte
 
-Bewegte Karte mit Wind, Böen, Seegang, Strömung und Wassertemperatur für Segelreviere (Nord- und Ostsee, Britische Inseln, Atlantikküste bis zu den Kanaren, Madeira, Azoren), mit Zeitband über 10 Tage und Betrieb ohne Netz. Nicht zur Navigation, kein Ersatz für amtliche Seewetterberichte.
+Bewegte Karte mit Wind, Böen, Seegang, Strömung und Wassertemperatur für Segelreviere (Nord- und Ostsee, Britische Inseln, Atlantikküste bis zu den Kanaren, Madeira, Azoren, Mittelmeer), mit Zeitband über 10 Tage und Betrieb ohne Netz. Nicht zur Navigation, kein Ersatz für amtliche Seewetterberichte.
 
 App: https://bifrost1981.github.io/seewetterkarte/ (GitHub Pages: Quelle „GitHub Actions“; der Ablauf „Daten“ liefert App und Daten aus)
 
