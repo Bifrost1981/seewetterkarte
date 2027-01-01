@@ -24,5 +24,21 @@
   "algarve": {"name": "Lissabon, Algarve und Gibraltar", "sued": 35.5, "nord": 40, "west": -11.5, "ost": -5, "zeitzone": "Europe/Lisbon", "strom": ["IBI_ANALYSISFORECAST_PHY_005_001"]},
   "marokko": {"name": "Gibraltar bis Kanaren", "sued": 29.8, "nord": 36.3, "west": -14, "ost": -5.8, "zeitzone": "Atlantic/Canary", "strom": ["IBI_ANALYSISFORECAST_PHY_005_001"]},
   "madeira": {"name": "Madeira", "sued": 30, "nord": 34.2, "west": -18.8, "ost": -14, "zeitzone": "Atlantic/Madeira", "strom": ["IBI_ANALYSISFORECAST_PHY_005_001"]},
-  "azoren": {"name": "Azoren", "sued": 36, "nord": 40.6, "west": -32, "ost": -24, "zeitzone": "Atlantic/Azores", "strom": []}
+  "azoren": {"name": "Azoren", "sued": 36, "nord": 40.6, "west": -32, "ost": -24, "zeitzone": "Atlantic/Azores", "strom": []},
+  "w-mittelmeer": {"name": "Westliches Mittelmeer gesamt", "sued": 35, "nord": 44.5, "west": -6, "ost": 16.5, "zeitzone": "Europe/Berlin", "strom": ["MEDSEA_ANALYSISFORECAST_PHY_006_013"], "schritt": 0.25, "stromschritt": 0.25},
+  "alboran": {"name": "Alborán-Meer und Costa Blanca", "sued": 35, "nord": 39, "west": -5.8, "ost": 1, "zeitzone": "Europe/Berlin", "strom": ["MEDSEA_ANALYSISFORECAST_PHY_006_013"]},
+  "balearen": {"name": "Balearen und Katalonien", "sued": 38, "nord": 42.6, "west": -0.6, "ost": 5, "zeitzone": "Europe/Berlin", "strom": ["MEDSEA_ANALYSISFORECAST_PHY_006_013"]},
+  "loewengolf": {"name": "Golf von Lion und Ligurien", "sued": 41.6, "nord": 44.5, "west": 2.9, "ost": 10.2, "zeitzone": "Europe/Berlin", "strom": ["MEDSEA_ANALYSISFORECAST_PHY_006_013"]},
+  "algerien": {"name": "Sardisches Meer und Algerien", "sued": 36.4, "nord": 39.6, "west": 0, "ost": 9, "zeitzone": "Europe/Berlin", "strom": ["MEDSEA_ANALYSISFORECAST_PHY_006_013"]},
+  "sardinien": {"name": "Korsika und Sardinien", "sued": 38.3, "nord": 43.2, "west": 6.8, "ost": 11, "zeitzone": "Europe/Berlin", "strom": ["MEDSEA_ANALYSISFORECAST_PHY_006_013"]},
+  "tyrrhenis": {"name": "Tyrrhenisches Meer", "sued": 37.8, "nord": 43, "west": 10, "ost": 16.4, "zeitzone": "Europe/Berlin", "strom": ["MEDSEA_ANALYSISFORECAST_PHY_006_013"]},
+  "sizilien": {"name": "Sizilien, Malta und Tunesien", "sued": 33.6, "nord": 38.8, "west": 9.5, "ost": 16.2, "zeitzone": "Europe/Berlin", "strom": ["MEDSEA_ANALYSISFORECAST_PHY_006_013"]},
+  "o-mittelmeer": {"name": "Östliches Mittelmeer gesamt", "sued": 30.25, "nord": 46, "west": 12, "ost": 36.5, "zeitzone": "Europe/Athens", "strom": ["MEDSEA_ANALYSISFORECAST_PHY_006_013"], "schritt": 0.25, "stromschritt": 0.25},
+  "n-adria": {"name": "Nördliche Adria", "sued": 42.8, "nord": 45.9, "west": 12, "ost": 16.8, "zeitzone": "Europe/Berlin", "strom": ["MEDSEA_ANALYSISFORECAST_PHY_006_013"]},
+  "s-adria": {"name": "Südliche Adria", "sued": 39.8, "nord": 43.6, "west": 14.5, "ost": 20, "zeitzone": "Europe/Berlin", "strom": ["MEDSEA_ANALYSISFORECAST_PHY_006_013"]},
+  "ionisch": {"name": "Ionisches Meer", "sued": 35.8, "nord": 40.3, "west": 16, "ost": 23.2, "zeitzone": "Europe/Athens", "strom": ["MEDSEA_ANALYSISFORECAST_PHY_006_013"]},
+  "n-aegaeis": {"name": "Nördliche Ägäis und Marmarameer", "sued": 38, "nord": 41.2, "west": 22.5, "ost": 30, "zeitzone": "Europe/Athens", "strom": ["MEDSEA_ANALYSISFORECAST_PHY_006_013"]},
+  "s-aegaeis": {"name": "Südliche Ägäis und Kreta", "sued": 34.5, "nord": 38.3, "west": 22.5, "ost": 28.8, "zeitzone": "Europe/Athens", "strom": ["MEDSEA_ANALYSISFORECAST_PHY_006_013"]},
+  "lykien": {"name": "Türkische Südküste und Zypern", "sued": 34, "nord": 37.2, "west": 27.8, "ost": 36.3, "zeitzone": "Europe/Istanbul", "strom": ["MEDSEA_ANALYSISFORECAST_PHY_006_013"]},
+  "levante": {"name": "Levante und Nildelta", "sued": 30.8, "nord": 35.3, "west": 28, "ost": 36.3, "zeitzone": "Asia/Nicosia", "strom": ["MEDSEA_ANALYSISFORECAST_PHY_006_013"]}
 }

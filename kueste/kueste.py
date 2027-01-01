@@ -43,7 +43,7 @@ def main(shp, ziel):
         stufen, RAND_ = (GENAU, 1.5) if genau else (UEBERSICHT, 1.5) if "schritt" in d else (STUFEN, RAND)
         b = (d["west"] - RAND_, d["sued"] - RAND_, d["ost"] + RAND_, d["nord"] + RAND_)
         if os.path.exists(os.path.join(HIER, "..", "docs", "land", r + ".json")):
-            continue                        # schon vorhanden; zum Neubauen die Datei loeschen
+            continue                        # schon in docs/land; zum Neubauen die Datei dort loeschen
         k = np.cos(np.radians((d["sued"] + d["nord"]) / 2))
         tol, mind = stufen["fein"]
         g = []
